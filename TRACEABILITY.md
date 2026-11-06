@@ -87,6 +87,7 @@ Every statistic of the paper is one JSON file under `artifacts/statistics/`, wri
 | `sensor_family_summary.py` | `sensor_family/sensor_count_effect.csv`, `sensor_family_summary.json` | sensor-count trend over independently sampled sensor families | supplementary figs. S13–S14 |
 | `temporal_dependence.py` | `temporal_dependence.json` | temporal correlation of the test snapshots (block length) | supplementary table S23 |
 | `blocked_holdout_audit.py` | `blocked_holdout_audit.json` | scale count and error under contiguous temporal holdouts | supplementary table S22 |
+| `failure_ger_u_control.py` | `failure_ger_u_control.json` | splits the conditional failure AUC increment into the component choice and the band decomposition, on the same acceptance set, folds and logistic model | Chinese draft main text §5.1, supplement table S9 |
 | `boundary_sensitivity.py` | `boundary_sensitivity.json` | sensitivity to the wavelet boundary convention | main text robustness discussion |
 | `low_ger_analysis.py` | `low_ger_analysis.json` | lower-half global-error records with low scale counts | supplementary table S8 |
 | `tau_pairwise_checks.py` | `tau_pairwise_checks.json` | pairwise threshold checks of the ranking | supplementary table S20 |

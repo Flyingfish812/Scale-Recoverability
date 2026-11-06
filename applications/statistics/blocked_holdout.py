@@ -46,7 +46,7 @@ def _load_training_pipeline():
 
 PIPELINE = _load_training_pipeline()
 
-BLOCKED_ROOT = ROOT / "results" / "20260930_blocked_canonical"
+BLOCKED_ROOT = ROOT / "results" / "20261101_blocked_seeded"
 # : directory tag -> placement. The convolutional estimator was trained in two : halves, one per sensor count, so placement 2 has two output roots.
 TAG_TO_PLACEMENT = {"p0": 0, "p1": 1, "p2": 2, "p2_m20": 2, "p2_m30": 2}
 SEEDS = ("seed000", "seed101", "seed202")

@@ -49,6 +49,7 @@ from features.training.estimator_runs import (  # noqa: E402
     load_run,
     run_path,
 )
+from luna.core.progress import track  # noqa: E402
 from luna.wavelet.metrics import compute_S_coh  # noqa: E402
 
 METRICS = ["GER", "S_full", "S_coh", "W1", "vorticity_RMSE", "gradient_RMSE"]
@@ -258,6 +259,23 @@ def compare_configuration(job: tuple) -> dict | None:
     target_mlp, out_mlp = load_run(mlp_path)
     target_vcnn, out_vcnn = load_run(vcnn_path)
 
+    # The two families store their test snapshots in different orders (the
+    # convolutional sweep keeps the order its loader produced, the POD-coefficient
+    # runs keep ascending indices), so a row-by-row comparison pairs different
+    # frames.  Align on the snapshot index first; the raw row comparison below is
+    # what fails when this is forgotten.
+    index_mlp = np.asarray(np.load(mlp_path)["test_indices"], dtype=np.int64)
+    index_vcnn = np.asarray(np.load(vcnn_path)["test_indices"], dtype=np.int64)
+    if set(index_mlp.tolist()) != set(index_vcnn.tolist()):
+        raise RuntimeError(
+            f"test snapshots differ between the families for M={sensors}, "
+            f"sigma={sigma}, seed={seed}: {len(set(index_mlp.tolist()) - set(index_vcnn.tolist()))} "
+            f"frames only in the MLP run")
+    position = {int(index): row for row, index in enumerate(index_vcnn)}
+    take = np.asarray([position[int(index)] for index in index_mlp], dtype=np.int64)
+    target_vcnn = target_vcnn[take]
+    out_vcnn = out_vcnn[take]
+
     drift = float(np.max(np.abs(target_mlp - target_vcnn)))
     if drift > TARGET_TOLERANCE:
         raise RuntimeError(
@@ -340,13 +358,18 @@ def main() -> int:
     if args.configs:
         jobs = jobs[: args.configs]
 
+    # One line of progress per configuration: this loop dominates the runtime and
+    # a silent gap of two minutes is indistinguishable from a hang.
     if args.jobs > 1:
         from concurrent.futures import ProcessPoolExecutor
 
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            results = [r for r in pool.map(compare_configuration, jobs) if r is not None]
+            produced = track(pool.map(compare_configuration, jobs), total=len(jobs),
+                             label="configurations")
+            results = [r for r in produced if r is not None]
     else:
-        results = [r for r in map(compare_configuration, jobs) if r is not None]
+        results = [r for r in track(map(compare_configuration, jobs), total=len(jobs),
+                                   label="configurations") if r is not None]
 
     if not results:
         raise SystemExit("no configurations could be compared")

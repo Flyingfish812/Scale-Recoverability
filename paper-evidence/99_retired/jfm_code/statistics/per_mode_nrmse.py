@@ -53,6 +53,7 @@ sys.path.insert(0, str(ROOT))
 from applications.config import get_config  # noqa: E402
 from applications.statistics.band_error_decomposition import POD_BUNDLE, POD_RANK  # noqa: E402
 from applications.statistics.modal_coefficient_error import DECILE_SIZES, modal_errors  # noqa: E402
+from features.metrics.modal import PERCENT_DENOMINATOR, decile_rows  # noqa: E402
 from features.training.estimator_runs import load_run, noise_code, run_path  # noqa: E402
 
 OUTPUT = OUT_DIR / "per_mode_nrmse.json"
@@ -87,29 +88,9 @@ def decile_records(
 ) -> list[dict]:
     """Statistics of the 128 modes per energy decile of the paper's grouping.
 
-    ``descending`` counts the groups from the most energetic mode, which is the orientation of the pre-refactor cross-table artifact; the default counts them from the least energetic mode. The energy share is reported both as a fraction of the total modal energy (the column of the paper) and as a percentage of λ_1² (the value of the pre-refactor artifact).
+    ``descending`` counts the groups from the most energetic mode, which is the orientation of the pre-refactor cross-table artifact; the default counts them from the least energetic mode. Both percentages are named after their denominator: ``energy_share_pct`` is the share of the total modal energy and sums to 100 over the groups, ``energy_over_lambda1_pct`` is a percentage of the largest modal energy and may exceed 100.
     """
-    order = np.argsort(mode_energy)
-    if descending:
-        order = order[::-1]
-    total_energy = float(mode_energy.sum())
-    records, start = [], 0
-    for index, size in enumerate(DECILE_SIZES, start=1):
-        selected = order[start:start + size]
-        start += size
-        energy = mode_energy[selected]
-        records.append({
-            "decile": index,
-            "n_modes": int(size),
-            "energy_range_pct": [float(energy.min() * 100.0), float(energy.max() * 100.0)],
-            "energy_share_pct": float(energy.sum() / total_energy * 100.0),
-            "energy_sum_pct": float(energy.sum() * 100.0),
-            "nrmse_mean": float(np.mean(errors[selected])),
-            "nrmse_median": float(np.median(errors[selected])),
-            "nrmse_q25": float(np.percentile(errors[selected], 25)),
-            "nrmse_q75": float(np.percentile(errors[selected], 75)),
-        })
-    return records
+    return decile_rows(errors, mode_energy, DECILE_SIZES, descending=descending)
 
 
 def listing_decile_records(errors: np.ndarray, mode_energy: np.ndarray) -> list[dict]:
@@ -127,7 +108,7 @@ def listing_decile_records(errors: np.ndarray, mode_energy: np.ndarray) -> list[
             "decile": index + 1,
             "n_modes": int(selected.size),
             "energy_range_pct": [float(energy.min() * 100.0), float(energy.max() * 100.0)],
-            "energy_sum_pct": float(energy.sum() * 100.0),
+            "energy_over_lambda1_pct": float(energy.sum() * 100.0),
             "nrmse_mean": float(np.mean(errors[selected])),
             "nrmse_median": float(np.median(errors[selected])),
             "nrmse_q25": float(np.percentile(errors[selected], 25)),
@@ -136,7 +117,7 @@ def listing_decile_records(errors: np.ndarray, mode_energy: np.ndarray) -> list[
     return records
 
 
-def decile_rows(records: list[dict]) -> dict[str, list]:
+def decile_columns(records: list[dict]) -> dict[str, list]:
     """Decile records as the flat row format of the paper's table."""
     return {
         f"d{record['decile']}": [
@@ -291,7 +272,7 @@ def main() -> int:
 
     rows = decile_records(example_errors, mode_energy, descending=False)
     rows_descending = decile_records(example_errors, mode_energy, descending=True)
-    total_energy_pct = float(mode_energy.sum() * 100.0)
+    transport_energy_pct = float(mode_energy.sum() * 100.0)
     bottom = [record for record in rows_descending if record["decile"] > 6]
     deciles = {
         "desc": ("per-mode NRMSE grouped into energy deciles of the "
@@ -302,9 +283,9 @@ def main() -> int:
         "grouping": ("ascending energy order: 13 modes in groups 1-8 and 12 modes in "
                      "groups 9-10, so group 10 holds the 12 most energetic modes"),
         "decile_sizes": list(DECILE_SIZES),
-        "rows": decile_rows(rows),
-        "rows_descending": decile_rows(rows_descending),
-        "rows_paper": decile_rows(rows_descending[::-1]),
+        "rows": decile_columns(rows),
+        "rows_descending": decile_columns(rows_descending),
+        "rows_paper": decile_columns(rows_descending[::-1]),
         "descending_grouping": ("descending energy order: 13 modes in groups 1-8 and "
                                 "12 modes in groups 9-10, the orientation of the frozen "
                                 "cross-table artifact (its group 1 is the most energetic)"),
@@ -314,8 +295,9 @@ def main() -> int:
         "structured": rows,
         "structured_descending": rows_descending,
         "energy_share_definition": "share of the total modal energy of the 128 modes",
-        "total_energy_pct": round(total_energy_pct, 4),
-        "bottom_40pct_energy": f"{sum(record['energy_sum_pct'] for record in bottom):.4f}%",
+        "percent_denominator": PERCENT_DENOMINATOR,
+        "total_energy_over_lambda1_pct": round(transport_energy_pct, 4),
+        "bottom_40pct_energy": f"{sum(record['energy_over_lambda1_pct'] for record in bottom):.4f}%",
         "bottom_40pct_mean_error": f"{np.mean([record['nrmse_mean'] for record in bottom]):.4f}",
     }
 

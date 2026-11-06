@@ -18,6 +18,7 @@ Outputs under artifacts/derived/supplementary/predictions/{family}/{model}_{tag}
 from __future__ import annotations
 
 import json
+import random
 import time
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -32,6 +33,35 @@ from luna.models.pod_linear import build_pod_linear_model
 from luna.models.pod_mlp import build_pod_mlp_model
 
 EPS = 1e-12
+
+
+def set_global_seed(seed: int) -> None:
+    """Seed every generator the training loop touches.
+
+    The split generator and the per-sample observation noise were always seeded;
+    the weight initialisation and the shuffling DataLoader were not, so two runs
+    with the same training seed produced different fields.  A probe with 150
+    epochs gave GER 0.012745 and 0.012269 from two such runs, and bit-identical
+    results once this function was called first.  The reference training script
+    set exactly these generators, so restoring the call restores the reference
+    protocol rather than changing it.
+    """
+    seed = int(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    # Deterministic kernels on the GPU.  cuBLAS needs a fixed workspace for this,
+    # which the launcher sets through CUBLAS_WORKSPACE_CONFIG; warn_only keeps a
+    # future non-deterministic op visible instead of aborting the run.
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    try:
+        torch.use_deterministic_algorithms(True, warn_only=True)
+    except (RuntimeError, AttributeError):
+        pass
+
 
 # : Candidate retained ranks of the Gappy POD validation search: multiples of : four up to the largest rank the scalar-observation cap can admit at the : largest sensor count. Ranks above the cap are dropped per sensor count.
 GAPPY_CANDIDATE_RANKS = (4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128)
@@ -334,6 +364,7 @@ def run_mlp_case(
     test_indices: Optional[np.ndarray] = None,
     val_indices: Optional[np.ndarray] = None,
     verbose: bool = True,
+    deterministic: bool = True,
 ) -> dict[str, Any]:
     """Train MLP for (family, M, seed) and save test_raw.npz per noise level.
 
@@ -344,6 +375,11 @@ def run_mlp_case(
     T, H, W, C = fields.shape
     basis, coeff, mean_field = _load_pod_bundle(pod_bundle_path, n_modes)
     R = int(basis.shape[0])
+
+    # Every generator the loop touches must start from the training seed, not just
+    # the split generator and the noise seed (see set_global_seed).
+    if deterministic:
+        set_global_seed(training_seed)
 
     mask_tag = f"n{M:04d}"
     seed_tag = f"seed{int(training_seed):03d}"
@@ -391,7 +427,9 @@ def run_mlp_case(
                 if k not in ("train_losses", "val_losses")}}, case_dir / "mlp_best.pt")
     summary = {k: v for k, v in info.items() if k not in ("train_losses", "val_losses")}
     summary.update({"model_type": "mlp", "mask_family": family, "M": M, "training_seed": int(training_seed),
-                    "train_seconds": round(train_sec, 1), "device": str(device)})
+                    "train_seconds": round(train_sec, 1), "device": str(device),
+                    "seeding": "global" if deterministic else "split+noise only",
+                    "early_patience": int(early_patience)})
     (case_dir / "mlp_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     # evaluate at each test noise

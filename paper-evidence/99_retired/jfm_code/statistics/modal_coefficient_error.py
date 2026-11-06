@@ -37,6 +37,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from luna.data.io import load_npz  # noqa: E402
+from features.metrics.modal import PERCENT_DENOMINATOR, decile_rows  # noqa: E402
 
 from applications.statistics.band_error_decomposition import (  # noqa: E402
     NOISE_SIGMAS,
@@ -95,24 +96,7 @@ def bootstrap_ci(
 
 def decile_summary(errors: np.ndarray, mode_energy: np.ndarray) -> list[dict]:
     """Error statistics grouped by modal-energy decile (most energetic first)."""
-    order = np.argsort(mode_energy)[::-1]
-    rows = []
-    start = 0
-    for index, size in enumerate(DECILE_SIZES, start=1):
-        selected = order[start:start + size]
-        start += size
-        rows.append({
-            "decile": index,
-            "n_modes": int(size),
-            "energy_range_pct": [float(mode_energy[selected].min() * 100.0),
-                                 float(mode_energy[selected].max() * 100.0)],
-            "energy_share_pct": float(mode_energy[selected].sum() * 100.0),
-            "nrmse_mean": float(np.mean(errors[selected])),
-            "nrmse_median": float(np.median(errors[selected])),
-            "nrmse_q25": float(np.percentile(errors[selected], 25)),
-            "nrmse_q75": float(np.percentile(errors[selected], 75)),
-        })
-    return rows
+    return decile_rows(errors, mode_energy, DECILE_SIZES, descending=True)
 
 
 def main() -> int:
@@ -164,6 +148,7 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({
         "description": "per-mode error of the recovered POD coefficients",
+        "percent_denominator": PERCENT_DENOMINATOR,
         "config": {
             "pod_rank": POD_RANK,
             "representative_seed": REPRESENTATIVE_SEED,

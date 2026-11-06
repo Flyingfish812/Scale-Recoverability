@@ -34,44 +34,63 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-# : Producers in dependency order: a producer only reads artifacts written by the : steps above it (or by the training pipeline).
+from luna.core.progress import track  # noqa: E402
+
 PRODUCERS = [
-    "applications.statistics.truncation_reference_audit",
     "applications.statistics.analytical_benchmark",
+    "applications.statistics.band_denominator_check",
+    "applications.statistics.band_energy_quantiles",
     "applications.statistics.band_error_decomposition",
     "applications.statistics.band_error_records",
-    "applications.statistics.blocked_holdout_audit",
-    "applications.statistics.rank_scan_summary",
-    "applications.statistics.low_ger_analysis",
-    "applications.statistics.per_mode_nrmse",
-    "applications.statistics.excess_error_recompute",
-    "applications.statistics.sensor_noise_phase",
-    "applications.statistics.mode_scale_energy",
-    "applications.statistics.level_sensitivity",
-    "applications.statistics.modal_coefficient_error",
-    "applications.statistics.noise_propagation",
-    "applications.statistics.band_denominator_check",
-    "applications.statistics.temporal_dependence",
-    "applications.statistics.paired_model_comparison",
-    "applications.statistics.sensor_family_summary",
-    # Gappy POD has no producer of its own: it enters the canonical per-snapshot
-    # layer below (applications/statistics/band_error_records.py), so that the
-    # scale counts and the model comparison share a single source.
-    "applications.statistics.fourier_band_baseline",
-    "applications.statistics.transform_symmetry_check",
-    "applications.statistics.threshold_sensitivity",
-    "applications.statistics.wavelet_sensitivity",
-    "applications.statistics.equal_ger_pairs",
-    "applications.statistics.ger_band_correlation",
-    "applications.statistics.within_config_physics_bootstrap",
-    "applications.statistics.seed_stability",
-    "applications.statistics.seed_audit",
-    "applications.statistics.boundary_sensitivity",
     "applications.statistics.band_pod_energy_sensitivity",
-    "applications.statistics.tau_pairwise_checks",
-    "applications.statistics.wavelet_family_sensitivity",
+    "applications.statistics.blocked_holdout",
+    "applications.statistics.blocked_task_error",
+    "applications.statistics.boundary_protocol_check",
+    "applications.statistics.boundary_sensitivity",
+    "applications.statistics.budget_selection",
+    "applications.statistics.equal_ger_pairs",
+    "applications.statistics.excess_error_recompute",
+    "applications.statistics.failure_ger_u_control",
+    "applications.statistics.failure_protocol",
+    "applications.statistics.fourier_band_baseline",
+    "applications.statistics.full_domain_check",
+    "applications.statistics.ger_band_correlation",
+    "applications.statistics.level_sensitivity",
+    "applications.statistics.linear_band_attribution",
+    "applications.statistics.low_ger_analysis",
+    "applications.statistics.marginal_gain",
+    "applications.statistics.marginal_gain_interval",
+    "applications.statistics.mode_scale_energy",
+    "applications.statistics.noise_propagation",
+    "applications.statistics.paired_model_comparison",
+    "applications.statistics.protocol_fix_audit",
+    "applications.statistics.rank_reference_estimator_frames",
+    "applications.statistics.rank_scan_summary",
+    "applications.statistics.representation_task_error",
+    "applications.statistics.same_snapshot_pairs",
+    "applications.statistics.scale_conditioned_failure",
     "applications.statistics.scoh_vs_sfull",
+    "applications.statistics.seed_stability",
+    "applications.statistics.sensor_family_summary",
+    "applications.statistics.sensor_noise_phase",
+    "applications.statistics.state_scale_requirement",
+    "applications.statistics.statistical_unit_check",
+    "applications.statistics.sufficiency_audit",
+    "applications.statistics.task_error_algebra",
+    "applications.statistics.task_failure_check",
+    "applications.statistics.task_truncation_curves",
+    "applications.statistics.temporal_dependence",
+    "applications.statistics.three_paths",
+    "applications.statistics.threshold_sensitivity",
+    "applications.statistics.tolerance_ladder",
+    "applications.statistics.transform_symmetry_check",
+    "applications.statistics.truncation_reference_audit",
+    "applications.statistics.truncation_truth_vs_pred",
+    "applications.statistics.wavelet_family_sensitivity",
+    "applications.statistics.within_config_physics_bootstrap",
 ]
 
 # : Producers that evaluate one configuration per worker accept a worker count;
@@ -79,6 +98,7 @@ PRODUCERS = [
 WORKER_FLAG = {
     "applications.statistics.paired_model_comparison": "--jobs",
     "applications.statistics.scoh_vs_sfull": "--jobs",
+    "applications.statistics.failure_ger_u_control": "--jobs",
 }
 
 
@@ -127,10 +147,15 @@ def main() -> int:
     print(f"== computing statistics: {len(selected)} producers, "
           f"{workers} workers each")
     if args.sequential or args.jobs <= 1:
-        results = [run(module, workers) for module in selected]
+        results = [run(module, workers)
+                   for module in track(selected, total=len(selected), label="producers")]
     else:
+        from concurrent.futures import as_completed
+
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            results = list(pool.map(lambda m: run(m, workers), selected))
+            futures = {pool.submit(run, module, workers): module for module in selected}
+            finished = track(as_completed(futures), total=len(futures), label="producers")
+            results = [future.result() for future in finished]
 
     failed = [module for module, code, _ in results if code != 0]
     print(f"\n[{'OK' if not failed else 'FAILED'}] {len(results) - len(failed)}"

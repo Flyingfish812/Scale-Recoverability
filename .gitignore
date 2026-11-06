@@ -27,6 +27,8 @@ draft.txt
 thesis
 references
 *.tar.gz
+paper-evidence
+ns_probe
 
 #---------------------------------------------------------------------------
 # Output written next to the scripts under applications/
@@ -93,6 +95,9 @@ Thumbs.db
 
 # Internal working documents
 agent-docs/
+# evidence manifests, contracts and gate reports for the restarted manuscript
+# (internal: they name retired numbers and unfinished decisions)
+paper-evidence/
 # separate clone of another repository, not part of this code base
 paper-writing-skill/
 .github/skills/

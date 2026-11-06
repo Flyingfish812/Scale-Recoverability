@@ -74,7 +74,14 @@ VCNN_ROOT = ROOT / "artifacts" / "vcnn_results"
 # : Sensor sequence of the main experiments; the placement study uses the others.
 MAIN_FAMILY = "family_01"
 
-MODELS = ("mlp", "ridge", "gappy", "vcnn")
+MODELS = ("mlp", "ridge", "gappy")
+
+# : The convolutional estimator is retained as frozen evidence only: its stored
+# : predictions stay readable and keep their place in the comparison, but the
+# : training path is closed.  Re-opening it requires --allow-vcnn-training, so a
+# : sweep cannot start one by accident.
+FROZEN_MODELS = ("vcnn",)
+ALL_MODELS = MODELS + FROZEN_MODELS
 # : Estimators without a training seed, evaluated once per configuration.
 DETERMINISTIC = ("ridge", "gappy")
 
@@ -96,6 +103,12 @@ VCNN_VALIDATION = {"sensor_counts": (10, 30, 50), "sigmas": (0.0, 0.1), "seeds":
 
 # : Redirects every output below a scratch directory. ``--smoke`` sets it so that : a truncated test run can never overwrite a run that the paper depends on.
 _SCRATCH: Path | None = None
+
+# : MLP protocol of this invocation.  "legacy" writes to the arm trained on
+# : 2026-10-23 without global seeding; "seeded" writes to the reproducible arm.
+# : The root comes from features.training.estimator_runs so that the readers and
+# : the writer cannot disagree about where a run lives.
+_MLP_PROTOCOL = "seeded"
 
 
 def _redirect(path: Path) -> Path:
@@ -181,7 +194,12 @@ def output_root(model: str, family: str) -> Path:
     if model == "vcnn":
         path = VCNN_ROOT if family == MAIN_FAMILY else FAMILY_ROOT / family
     elif family == MAIN_FAMILY:
-        path = GAPPY_ROOT if model == "gappy" else ESTIMATOR_ROOTS[model]
+        if model == "gappy":
+            path = GAPPY_ROOT
+        elif model == "mlp" and _MLP_PROTOCOL == "seeded":
+            path = ESTIMATOR_ROOTS["mlp_seeded"]
+        else:
+            path = ESTIMATOR_ROOTS[model]
     else:
         path = FAMILY_ROOT / family
     return _redirect(path)
@@ -364,7 +382,10 @@ def _run_one_packed(packed: tuple) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(ALL_MODELS))
+    parser.add_argument("--allow-vcnn-training", action="store_true",
+                        help="re-open the frozen convolutional training path (X-14: "
+                             "the manuscript does not depend on new training)")
     parser.add_argument("--family", default=MAIN_FAMILY,
                         help="sensor family; family_01 is the main sequence")
     parser.add_argument("--sensor-counts", nargs="+", type=int, default=None)
@@ -388,7 +409,18 @@ def main() -> int:
     parser.add_argument("--gappy-candidates", nargs="+", type=int, default=None,
                         help="candidate ranks of the Gappy POD validation search "
                              "(default: multiples of four up to 128)")
+    parser.add_argument("--protocol", choices=("legacy", "seeded"), default="legacy",
+                        help="which MLP arm to write: legacy (2026-10-23, unseeded) or "
+                             "seeded (reproducible, own root)")
     args = parser.parse_args()
+
+    global _MLP_PROTOCOL
+    _MLP_PROTOCOL = args.protocol
+    if "vcnn" in args.models and not args.allow_vcnn_training:
+        raise SystemExit(
+            "the convolutional estimator is frozen: its predictions are read from "
+            "artifacts/vcnn_results and are not retrained.  Pass "
+            "--allow-vcnn-training only if you have decided to reopen X-14.")
 
     cfg = get_config()
     sensor_counts = args.sensor_counts or cfg.M_values

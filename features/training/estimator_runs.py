@@ -21,6 +21,19 @@ ESTIMATOR_ROOTS = {
     "mlp": ROOT / "artifacts" / "pod_model_sweep_nc",
     "vcnn": ROOT / "artifacts" / "vcnn_results",
     "ridge": ROOT / "artifacts" / "ridge_closed_form_sweep_nc",
+    # : Second MLP protocol: identical architecture and hyper-parameters, but the
+    # : global generators are seeded from the training seed, so a run is
+    # : reproducible.  It lives beside the legacy arm until the switch is made
+    # : explicit through ``run_path(..., protocol="seeded")``.
+    "mlp_seeded": ROOT / "artifacts" / "pod_model_sweep_nc_seeded",
+}
+
+# : Protocol names accepted by ``run_path``; "legacy" is the default so no
+# : existing caller changes behaviour.
+PROTOCOLS = {
+    "seeded": "default since 2026-10-25: MLP arm with set_global_seed(training_seed); reproducible",
+    "legacy": "MLP arm trained 2026-10-23 without global seeding (not reproducible); "
+              "kept for forensic comparison only",
 }
 
 # : Root of the Gappy POD runs of the main sequence. Gappy POD is gappy only in : its sensor count, so it is trained once per configuration.
@@ -40,16 +53,20 @@ def noise_code(sigma: float) -> str:
     return f"s{int(round(sigma * 10_000)):04d}"
 
 
-def run_path(model: str, sensor_count: int, sigma: float, seed: int) -> Path | None:
+def run_path(model: str, sensor_count: int, sigma: float, seed: int,
+             protocol: str = "seeded") -> Path | None:
     """Path to the test output of one configuration, or ``None`` if absent.
 
-    The linear estimator is deterministic and therefore has no training seed;
-    seed 0 of the convolutional estimator is stored under a bespoke directory name inherited from the original sweep.
+    The default protocol is the reproducible MLP arm, adopted 2026-10-25.  The
+    legacy arm (2026-10-23, trained without global seeding) is still on disk and
+    is reached by passing ``protocol="legacy"``; it is historical, not current.
     """
     code = noise_code(sigma)
     if model == "mlp":
+        root = (ESTIMATOR_ROOTS["mlp_seeded"] if protocol == "seeded"
+                else ESTIMATOR_ROOTS["mlp"])
         path = (
-            ESTIMATOR_ROOTS["mlp"] / f"mlp_n{sensor_count:04d}" / f"seed{seed:03d}"
+            root / f"mlp_n{sensor_count:04d}" / f"seed{seed:03d}"
             / "tests" / code / "test_raw.npz"
         )
     elif model == "ridge":

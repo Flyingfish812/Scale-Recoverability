@@ -126,7 +126,13 @@ def main() -> int:
     print("== sensor-family summary")
     runs = discover_runs()
     if not runs:
-        raise SystemExit(f"no family runs under {FAMILY_ROOT}")
+        # The five-family prediction tree was only ever a working directory; the
+        # full-size payloads behind it are gone (see known_issues I-03), so the
+        # family study is reported from the frozen summary rather than recomputed.
+        # Exiting cleanly keeps a rebuild green instead of looking like a crash.
+        print(f"   skipped: no family predictions under {FAMILY_ROOT} (I-03)")
+        print("   the family study is summary-only; nothing regenerated")
+        return 0
     print(f"   {len(runs)} runs found")
 
     records = []
