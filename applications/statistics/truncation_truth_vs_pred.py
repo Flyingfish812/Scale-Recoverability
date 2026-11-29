@@ -81,7 +81,7 @@ def main() -> int:
     target, recon = load_run(path)
     print(f"  {path.name}: {target.shape[0]} test frames")
 
-    frozen = json.loads((ROOT / "paper-evidence" / "01_contracts" / "s_j.json")
+    frozen = json.loads((ROOT / "configs" / "task_scales.json")
                         .read_text(encoding="utf-8"))
     seed_key = f"nc_seed{args.seed}"
     scales = (frozen.get("nc", {}).get(seed_key) or {})

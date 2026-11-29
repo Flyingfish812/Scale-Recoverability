@@ -62,7 +62,7 @@ from applications.statistics.sufficiency_audit import (  # noqa: E402
     LEVELS, nc_quantities, truncated_levels)
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "marginal_gain_audit.json"
-S_J_FILE = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+S_J_FILE = ROOT / "configs" / "task_scales.json"
 SENSOR_COUNTS = (10, 30, 50)
 NOISE_LEVELS = (0.0, 0.01)
 N_DRAWS = 4

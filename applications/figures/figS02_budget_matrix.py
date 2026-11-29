@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""figS06_budget_matrix.py — the sensor-by-noise budget, read as a matrix.
+"""figS02_budget_matrix.py — the sensor-by-noise budget, read as a matrix.
 
 Why this figure exists
     The body text quotes the budget grid as numbers. Drawn, the grid shows why the
@@ -21,10 +21,10 @@ Panels
 Data
     artifacts/statistics/band_error_records.json
 Output
-    artifacts/figures/figS06_budget_matrix.pdf
+    artifacts/figures/figS02_budget_matrix.pdf
 
 Usage
-    conda run --no-capture-output -n sana python -m applications.figures.figS06_budget_matrix
+    conda run --no-capture-output -n sana python -m applications.figures.figS02_budget_matrix
 """
 
 from __future__ import annotations
@@ -54,34 +54,32 @@ QUIET, NOISY = 0.0, 0.1
 TOLERANCE = 0.05
 
 
-def aggregate() -> dict:
-    """Mean global error, mean scale count and per-band errors per cell."""
-    records = json.loads((STATS / "band_error_records.json").read_text(
-        encoding="utf-8"))["records"]
-    cells = defaultdict(lambda: {"ger": [], "s_full": [], "bands": defaultdict(list)})
-    for row in records:
-        key = (row["model"], row["sensor_count"], row["noise_sigma"])
-        cells[key]["ger"].append(row["global_error"])
-        cells[key]["s_full"].append(row["s_full"])
-        for band in BANDS:
-            cells[key]["bands"][band].append(row["band_errors"][band]["total"])
-    out = {}
-    for key, cell in cells.items():
-        out[key] = {"ger": float(np.mean(cell["ger"])),
-                    "s_full": float(np.mean(cell["s_full"])),
-                    "bands": {band: float(np.mean(values))
-                              for band, values in cell["bands"].items()}}
-    return out
+def load_cells() -> dict:
+    """Per-cell means, from the statistics layer.
+
+    Averaging the records of one (estimator, sensor count, noise level) cell is a
+    statistic, so this script reads what ``applications.statistics.budget_cells``
+    wrote instead of re-reading the 37 MB record file; the figure only draws.
+    """
+    payload = json.loads((STATS / "budget_cells.json").read_text(encoding="utf-8"))
+    return {(row["model"], row["sensors"], row["sigma"]):
+            {"ger": row["ger"], "s_full": row["s_full"], "bands": row["bands"]}
+            for row in payload["cells"]}
 
 
 def main() -> int:
-    cells = aggregate()
+    cells = load_cells()
     sensors = sorted({key[1] for key in cells})
 
     ps.apply()
-    fig, axes = ps.figure(7.2, 2.95, nrows=1, ncols=3,
-                          gridspec_kw={"width_ratios": [1.0, 1.0, 1.25]})
-    fig.subplots_adjust(wspace=0.52, bottom=0.30)
+    # (a) and (b) on the first row, the five-band bar chart across the second: three
+    # panels on one row squeezed (c) into a third of the width.
+    fig = ps.canvas(4.55)
+    outer = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.05], left=0.115,
+                             right=0.995, top=0.950, bottom=0.185,
+                             wspace=0.32, hspace=0.50)
+    axes = [fig.add_subplot(outer[0, 0]), fig.add_subplot(outer[0, 1]),
+            fig.add_subplot(outer[1, 0:2])]
 
     for sigma, linestyle, tag in ((QUIET, "-", "0"), (NOISY, "--", f"{NOISY:g}")):
         for model in MODELS:
@@ -96,7 +94,7 @@ def main() -> int:
                          color=ps.MODEL_COLORS[MODEL_LABEL[model]])
 
     ps.style_axis(axes[0], xlabel="sensor count", ylabel="mean scale count $S_{\\rm full}$")
-    ps.panel_label(axes[0], "a", x=-0.30)
+    ps.panel_label(axes[0], "a", x=-0.10, y=1.06)
     # One figure-level legend: eight entries are too many to place inside a panel
     # without covering a curve.
     handles, labels = [], []
@@ -106,22 +104,19 @@ def main() -> int:
                                       linewidth=1.3, linestyle=linestyle,
                                       marker="o", markersize=2.5))
             labels.append(f"{MODEL_LABEL[model]} {sigma:g}")
-    fig.legend(handles, labels, loc="lower center", ncol=8, frameon=False,
-               fontsize=ps.BASE_FONT - 3.5, columnspacing=1.0,
-               handlelength=1.6)
+    # Two rows of four, right under panel (c): eight entries in one row were wider
+    # than the figure and their labels touched.
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.004),
+               ncol=4, frameon=False, fontsize=ps.FS_LEGEND, columnspacing=1.0,
+               handlelength=1.4, labelspacing=0.25)
 
     ps.style_axis(axes[1], xlabel="sensor count", ylabel="mean global error")
     axes[1].set_yscale("log")
-    ps.panel_label(axes[1], "b", x=-0.30)
+    ps.panel_label(axes[1], "b", x=-0.10, y=1.06)
     top = sensors[-1]
-    for index, model in enumerate(MODELS):
-        cell = cells.get((model, top, QUIET))
-        if not cell:
-            continue
-        axes[1].annotate(f"{MODEL_LABEL[model]}  W1 {cell['bands']['W1']:.3f}",
-                         (top, cell["ger"]), textcoords="offset points",
-                         xytext=(3, -1 - 3 * (index % 2)), fontsize=ps.BASE_FONT - 3.5,
-                         color=ps.MODEL_COLORS[MODEL_LABEL[model]])
+    # The per-estimator W1 error at the top budget used to be written into this
+    # panel. Panel (c) already draws exactly those numbers as the noise-free marks
+    # of the W1 group, so the four labels only crowded the curves.
 
     # (c) absolute per-band error with and without noise, at the largest budget.
     # This used to plot the noisy/quiet *ratio* only, and that ratio says nothing
@@ -145,46 +140,25 @@ def main() -> int:
         ax.plot(positions, [quiet["bands"][band] for band in BANDS],
                 linestyle="none", marker="_", markersize=9, markeredgewidth=1.4,
                 color=ps.MODEL_COLORS[MODEL_LABEL[model]], zorder=4)
-    ax.axhline(TOLERANCE, color=ps.TAU_COLOR, linestyle="--", linewidth=0.9)
-    ax.text(0.02, TOLERANCE * 1.15, "5 %", color=ps.TAU_COLOR,
-            fontsize=ps.BASE_FONT - 2, va="bottom",
-            transform=ax.get_yaxis_transform())
+    # The tolerance is a legend entry rather than floating text: at 8 pt the label
+    # landed on the bars it is supposed to mark.
+    ax.axhline(TOLERANCE, color=ps.TAU_COLOR, linestyle="--", linewidth=0.9,
+               label=f"{TOLERANCE:.0%} tolerance")
     ax.set_yscale("log")
     ax.set_xticks(range(len(BANDS)))
     ax.set_xticklabels(BANDS)
     ps.style_axis(ax, xlabel="band", ylabel="band error, bar $\\sigma$=0.1")
     ax.yaxis.labelpad = 1.0
-    ps.panel_label(ax, "c", x=-0.22)
+    # (c) spans both columns, so its letter needs a smaller axes fraction to land on
+    # the same figure x as the letters of the half-width panels above it.
+    ps.panel_label(ax, "c", x=-0.043, y=1.06)
     # The tallest bars sit in the fine bands, so the coarse-band corner is empty.
-    ax.legend(frameon=False, fontsize=ps.BASE_FONT - 3, ncol=1,
+    ax.legend(frameon=False, fontsize=ps.FS_LEGEND, ncol=1,
               loc="upper left", columnspacing=0.5, handlelength=0.9,
-              title="dash: $\\sigma$=0", title_fontsize=ps.BASE_FONT - 3.5)
-    ax.set_title(f"$M$={top}", fontsize=ps.TITLE_FONT - 1)
+              labelspacing=0.22, borderaxespad=0.15)
+    ax.set_title(f"$M$={top}", fontsize=ps.FS_TITLE)
 
-    # The noise paragraph in Section 4.3.2 quotes these numbers per estimator, so
-    # they are stored next to the drawing instead of being typed into the prose.
-    summary = {"description": "per-band error with and without the noisiest level, "
-                             "at the largest sensor budget",
-               "sensor_count": top, "quiet_sigma": QUIET, "noisy_sigma": NOISY,
-               "tolerance": TOLERANCE, "models": {}}
-    for model in MODELS:
-        quiet = cells.get((model, top, QUIET))
-        noisy = cells.get((model, top, NOISY))
-        if not quiet or not noisy:
-            continue
-        entry = {"noisy": {}, "quiet": {}, "ratio": {}}
-        for band in BANDS:
-            entry["noisy"][band] = float(noisy["bands"][band])
-            entry["quiet"][band] = float(quiet["bands"][band])
-            entry["ratio"][band] = (float(noisy["bands"][band])
-                                    / max(float(quiet["bands"][band]), 1e-30))
-        entry["n_bands_over_tolerance"] = int(sum(
-            1 for band in BANDS if entry["noisy"][band] > TOLERANCE))
-        summary["models"][MODEL_LABEL[model]] = entry
-    (STATS / "noise_band_summary.json").write_text(json.dumps(summary, indent=1),
-                                                   encoding="utf-8")
-
-    ps.save(fig, OUT_DIR, "figS06_budget_matrix")
+    ps.save(fig, OUT_DIR, "figS02_budget_matrix")
     print(f"  cells drawn: {len(cells)}, sensor counts {sensors}")
     return 0
 

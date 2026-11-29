@@ -11,8 +11,8 @@ raw data           data/*.npy                        ← public datasets (§4)
 reconstruction     artifacts/pod_bases/, artifacts/<estimator runs>/
 statistics         artifacts/statistics/*.json       ← one producer per statistic
 figures            artifacts/figures/*.pdf           ← one script per figure
-paper objects      main figures 1–6, table 1, supplementary figures S1–S14,
-                   supplementary tables S1–S25
+paper objects      main figures 1–7, supplementary figures S1–S3, and the
+                   tables of the main text and of the supplement
 ```
 
 | Step | Entry point | Writes |
@@ -29,78 +29,97 @@ runs, `--only` on step 05 runs a subset of the figure scripts. The pipeline neve
 
 ## 2. Figures
 
-Each script draws one figure, or one group of figures, from the artifacts of the statistics layer. The file names follow the order in which the figures were first drawn, so the number in the file name is not the number in the paper; the paper number is given below.
+Each script draws one figure from the artifacts of the statistics layer and writes a vector PDF into `artifacts/figures/`. The paper's figure number, the file name and the artifacts it reads:
 
 | Paper figure | Script | Reads |
 |---|---|---|
-| main 1 | `fig01_known_scale.py` | `analytical_benchmark.json`; the field is the deterministic construction in `luna.benchmarks.analytical_wake` |
-| main 2 | `fig02_global_vs_scale.py` | `band_error_decomposition.json`, `band_error_records.json`, `equal_ger_pairs.json` |
-| main 3 | `fig03_sensor_noise.py` | `band_error_decomposition.json`, `sensor_noise_phase.json` |
-| main 4 | `fig05_modal_hierarchy.py` | `mode_scale_energy.json`, `modal_coefficient_error.json`, `pod_bases/cylinder2d_q1/pod_base_bundle.npz` |
-| main 5 | `fig09_cross_model_bands.py` | `band_error_records.json`, `truncation_reference_audit.json` |
-| main 6 | `fig06_robustness.py` | `wavelet_sensitivity.json`, `threshold_sensitivity.json` |
-| S1 | `fig01_method_framework.py` | — (schematic, written as SVG then converted to PDF) |
-| S2 | `fig02_analytical_benchmark.py` | `analytical_benchmark.json` |
-| S3 | `figS01_oracle.py` | `truncation_reference_audit.json` |
-| S4 | `figS04_three_layer.py` | `band_error_records.json` |
-| S5 | `fig03_counterexample.py` | `band_error_decomposition.json`, one trained MLP run |
-| S6 | `fig05_wavelet_vs_fourier.py` | `fourier_band_baseline.json`, `transform_symmetry_check.json` |
-| S7, S8 | `figS02_phase.py` | `band_error_records.json`, `sensor_noise_phase.json` |
-| S9 | `figS05_mode_scale_energy.py` | `mode_scale_energy.json` |
-| S10, S12 | `figS03_diagnostics.py` | `noise_propagation.json`, `level_sensitivity.json` |
-| S11 | `figS03c_pod_dominant.py` | one trained VCNN run, band-POD bundle |
-| S13 | `figS07_sensor_family_ger.py` | `sensor_family/sensor_count_effect.csv` |
-| S14 | `figS08_sensor_family_paired.py` | `paired_model_comparison.json` |
+| main 1 | `fig01_object.py` | the reference snapshots; draws the physical systems and the workflow strip |
+| main 2 | `fig02_band_structure.py` | `band_energy_quantiles.json`, `mode_scale_energy.json`, `task_truncation_curves.json` |
+| main 3 | `fig03_rank_reference.py` | `rank_reference_estimator_frames.json` |
+| main 4 | `fig04_physical_case.py` | `physical_case_record.json`, `physical_case_spectrum.json` |
+| main 5 | `fig05_three_paths.py` | `three_paths_audit.json` |
+| main 6 | `fig06_field_vs_task.py` | `failure_protocol.json`, `scale_conditioned_failure.json`, `band_error_correlation.json`, `statistical_unit_audit.json` |
+| main 7 | `fig07_where_the_error_sits.py` | `linear_band_attribution.json`, `marginal_gain_audit.json`, `truncation_truth_vs_pred.json` |
+| S1 | `figS01_analytical_anchor.py` | `analytical_benchmark.json` |
+| S2 | `figS02_budget_matrix.py` | `budget_cells.json` |
+| S3 | `figS03_sensitivity.py` | `threshold_sensitivity.json`, `level_sensitivity.json`, `wavelet_family_sensitivity.json`, `boundary_sensitivity.json`, `transform_symmetry_check.json`, `band_pod_energy_sensitivity.json` |
 
-`style.py` holds the shared publication style, `records.py` the record views the figure scripts share, and `publish_figures.py` copies the PDFs into the directory that holds the paper sources.
+`make_all_figures.py` runs the ten scripts above in paper order. `style.py` holds the shared publication style, `records.py` the record views the figure scripts share, and `publish_figures.py` copies the PDFs into the directory that holds the paper sources. The graphical abstract is drawn separately: `ga_case_search.py` selects the case, `ga_graphical_abstract.py` draws the field panels and `ga_compose.py` assembles the final layout.
 
 ## 3. Statistics
 
-Every statistic of the paper is one JSON file under `artifacts/statistics/`, written by the module of the same name in `applications/statistics/`. The table lists what each producer computes and the paper objects it feeds; the numbers themselves are registered with their source in the paper's fact layer.
+Every statistic of the paper is one JSON file under `artifacts/statistics/`, written by the module of the same name in `applications/statistics/`. The table gives, for each producer, the artifact it writes and what it computes; the numbers themselves are registered with their source in the paper's fact layer.
 
-| Producer | Artifact | Computes | Feeds |
-|---|---|---|---|
-| `analytical_benchmark.py` | `analytical_benchmark.json` | six prescribed-carrier-removal cases: measured scale count and per-band errors | main fig. 1, supplementary tables S1–S2 |
-| `band_error_records.py` | `band_error_records.json` | the canonical per-snapshot records of every estimator, sensor count and noise level (48 000 records) | model comparison table, main figs. 3 and 5, supplementary figs. S4, S7–S8, S14 |
-| `band_error_decomposition.py` | `band_error_decomposition.json` | per-band error decomposition of the two error terms for the displayed configurations | main figs. 2–3, supplementary table S9 |
-| `truncation_reference_audit.py` | `truncation_reference_audit.json` | rank-128 truncation reference and the rank-adequacy audit on NC, RDB and SST | main fig. 5, supplementary figs. S3, tables S3–S6, S19 |
-| `sensor_noise_phase.py` | `sensor_noise_phase.json` | pass probabilities and mean scale counts over the sensor-count × noise grid | main fig. 3, supplementary figs. S7–S8, tables S14–S15 |
-| `mode_scale_energy.py` | `mode_scale_energy.json` | band energy carried by each POD mode | main fig. 4a, supplementary fig. S9 |
-| `modal_coefficient_error.py` | `modal_coefficient_error.json` | per-mode coefficient error against mode energy | main fig. 4b–d, supplementary tables S16–S17 |
-| `per_mode_nrmse.py` | `per_mode_nrmse.json` | energy-decile error table and the band recovery rates | supplementary tables S16, S18 |
-| `excess_error_recompute.py` | `excess_error_recompute.json` | excess band error above the truncation floor | supplementary table S19 |
-| `level_sensitivity.py` | `level_sensitivity.json` | scale count for decomposition levels 3–5 | supplementary fig. S12 |
-| `noise_propagation.py` | `noise_propagation.json` | per-band degradation ratio between noise levels | supplementary fig. S10 |
-| `threshold_sensitivity.py` | `threshold_sensitivity.json` | scale count at τ = 0.03, 0.05, 0.08 | main fig. 6b, supplementary table S20 |
-| `wavelet_sensitivity.py` | `wavelet_sensitivity.json` | scale count in five wavelet bases | main fig. 6a, supplementary table S21 |
-| `wavelet_family_sensitivity.py` | `wavelet_family_sensitivity.json` | scale count per wavelet family, derivative errors | supplementary table S21 |
-| `fourier_band_baseline.py` | `fourier_band_baseline.json` | Fourier-dyadic count for the same reconstructions | supplementary fig. S6, tables S12–S13 |
-| `transform_symmetry_check.py` | `transform_symmetry_check.json` | controlled-field agreement of the two transform-domain counts | supplementary fig. S6, tables S12–S13 |
-| `equal_ger_pairs.py` | `equal_ger_pairs.json`, `equal_ger_pairs_strict.json` | one-to-one pairs with matching streamwise global error and different scale counts, with paired and bootstrap statistics | main fig. 2b–d, supplementary tables S8, S10 |
-| `within_config_physics_bootstrap.py` | `within_config_physics_bootstrap.json` | within-configuration correlation of scale count with physical error | supplementary table S11 |
-| `ger_band_correlation.py` | `ger_band_correlation.json` | within-configuration correlation of the global error with band error | supplementary tables S10–S11 |
-| `scoh_vs_sfull.py` | `scoh_vs_sfull.json` | comparison of the full-band and POD-dominant scale counts | main text discussion of the two indices |
-| `band_pod_energy_sensitivity.py` | `band_pod_energy_sensitivity.json` | sensitivity of the POD-dominant index to the retained band energy | supplementary table S17 |
-| `seed_stability.py` | `seed_stability.json` | spread of the scale indices over training seeds | supplementary tables S22–S24 |
-| `seed_audit.py` | `seed_audit.json` | seed-level audit of the per-snapshot fields | supplementary table S24 |
-| `paired_model_comparison.py` | `paired_model_comparison.json` | paired MLP–VCNN differences with time-block intervals | supplementary fig. S14 |
-| `sensor_family_summary.py` | `sensor_family/sensor_count_effect.csv`, `sensor_family_summary.json` | sensor-count trend over independently sampled sensor families | supplementary figs. S13–S14 |
-| `temporal_dependence.py` | `temporal_dependence.json` | temporal correlation of the test snapshots (block length) | supplementary table S23 |
-| `blocked_holdout_audit.py` | `blocked_holdout_audit.json` | scale count and error under contiguous temporal holdouts | supplementary table S22 |
-| `failure_ger_u_control.py` | `failure_ger_u_control.json` | splits the conditional failure AUC increment into the component choice and the band decomposition, on the same acceptance set, folds and logistic model | Chinese draft main text §5.1, supplement table S9 |
-| `boundary_sensitivity.py` | `boundary_sensitivity.json` | sensitivity to the wavelet boundary convention | main text robustness discussion |
-| `low_ger_analysis.py` | `low_ger_analysis.json` | lower-half global-error records with low scale counts | supplementary table S8 |
-| `tau_pairwise_checks.py` | `tau_pairwise_checks.json` | pairwise threshold checks of the ranking | supplementary table S20 |
-| `band_denominator_check.py` | `band_denominator_check.json` | stability of the band denominators | supplementary table S25 |
-| `rank_sensitivity.py`, `rank_scan_summary.py` | `rank_scan/rank_sensitivity.json` | retained-rank scan of the POD-based estimators (run outside step 04) | supplementary table S24 |
+Two tracked inputs fix the normalisation. `configs/task_scales.json` holds the task scale `s_J` of each task and dataset, the population standard deviation over the frames the estimator was fitted on, fixed before any test error is seen. `configs/tasks.yaml` names the task quantities and their roles.
+
+| Producer | Artifact | Computes |
+|---|---|---|
+| `analytical_benchmark.py` | `analytical_benchmark.json` | Analytical multiscale benchmark: does the index recover the prescribed scales? |
+| `band_denominator_check.py` | `band_denominator_check.json`, `.csv`, `tables/*.tex` | Stability of the band norms used as denominators of the band errors. |
+| `band_energy_quantiles.py` | `band_energy_quantiles.json` | Band energy distribution of the reference fields: how much of the field sits where. |
+| `band_error_correlation.py` | `band_error_correlation.json` | How much the five band errors have in common, computed once and stored. |
+| `band_error_decomposition.py` | `band_error_decomposition.json` | Band-wise error decomposition of every trained reconstruction. |
+| `band_error_records.py` | `band_error_records.json` | Full band-error record set: every configuration, every test snapshot. |
+| `band_pod_energy_sensitivity.py` | `band_pod_energy_sensitivity.json` | How much does the band-POD energy threshold move the coherent-only count? |
+| `band_structure_panels.py` | `band_structure_panels.npz`, `band_structure_diagnostics.json` | The wavelet decomposition behind Fig. 2, computed once and stored. |
+| `blocked_holdout.py` | `blocked_holdout_audit.json` | Contiguous-holdout (blocked split) sensitivity of the reconstruction runs. |
+| `blocked_task_error.py` | `blocked_task_error.json` | Task errors of the contiguous-holdout windows, split into the two halves. |
+| `boundary_protocol_check.py` | `boundary_protocol_audit.json` | Do the task scale requirements survive a change of boundary protocol? |
+| `boundary_sensitivity.py` | `boundary_sensitivity.json` | Sensitivity of the scale count to the boundary handling of the transform. |
+| `budget_cells.py` | `budget_cells.json`, `noise_band_summary.json` | Per-cell means of the sensor sweep, and the noise comparison at the top budget. |
+| `budget_selection.py` | `budget_selection.json` | Pick a sensor budget on the validation split, report the outcome on the test split. |
+| `equal_ger_pairs.py` | `equal_ger_pairs.json`, `equal_ger_pairs_strict.json` | Equal-``GER_u`` pairs over the full 42,000-configuration search space. |
+| `excess_error_recompute.py` | `excess_error_recompute.json` | Excess per-band error of the estimators over the rank-128 truncation. |
+| `failure_ger_u_control.py` | `failure_ger_u_control.json` | Separate the component choice from the band decomposition in the failure AUC. |
+| `failure_protocol.py` | `failure_protocol.json` | One failure protocol, recomputed end to end, so prose and table cannot diverge. |
+| `fourier_band_baseline.py` | `fourier_band_baseline.json`, `fourier_band_baseline.csv` | Fourier spectral baseline. |
+| `full_domain_check.py` | `full_domain_audit.json` | Does the task scale requirement survive using the full 640-column domain? |
+| `ga_case_search.py` | `ga_case_search.json` | Search the wake record for a matched pair that also looks like a vortex street. |
+| `ger_band_correlation.py` | `ger_band_correlation.json` | Correlation between the global error and the per-band errors. |
+| `level_sensitivity.py` | `level_sensitivity.json` | Sensitivity of the scale-recoverability index to the wavelet level. |
+| `linear_band_attribution.py` | `linear_band_attribution.json` | Signed per-band contributions to a linear task error, and how much they cancel. |
+| `low_ger_analysis.py` | `low_ger_analysis.json` | Low-GER share of each estimator's test snapshots. |
+| `marginal_gain.py` | `marginal_gain_audit.json` | Marginal value of one more band, whether it can be predicted, and the variance fix. |
+| `marginal_gain_interval.py` | `marginal_gain_interval.json` | Paired moving-block intervals for the per-level change in task risk. |
+| `mode_scale_energy.py` | `mode_scale_energy.json` | Distribution of POD modal energy across spatial scales. |
+| `noise_propagation.py` | `noise_propagation.json` | How measurement noise amplifies the error of each wavelet band. |
+| `paired_model_comparison.py` | `paired_model_comparison.json`, `.csv`, `tables/*.tex` | Paired comparison of the two learned estimators on identical inputs. |
+| `physical_case_panels.py` | `physical_case_record.json`, `physical_case_spectrum.json`, `physical_case_panels.npz` | The matched physical case of Fig. 4, computed once and stored. |
+| `protocol_fix_audit.py` | `protocol_fix_audit.json` | Protocol-fixed test: does observation correction beat the raw model when the |
+| `rank_reference_estimator_frames.py` | `rank_reference_estimator_frames.json` | The rank-truncation reference recomputed on the frames the estimators are scored on. |
+| `rank_scan_summary.py` | `rank_scan_summary.json` | Aggregate the retained-rank scan into the numbers the sensitivity table prints. |
+| `representation_task_error.py` | `representation_task_error.json` | Where the task error comes from: the reduced space or the estimator? |
+| `same_snapshot_pairs.py` | `same_snapshot_pairs.json` | Equal-GER pairs taken from the *same* target snapshot. |
+| `scale_conditioned_failure.py` | `scale_conditioned_failure.json` | Failure rate conditioned on the reconstruction satisfying *every* band tolerance. |
+| `scoh_vs_sfull.py` | `scoh_vs_sfull.json` | Does the coherent-only reading of the scale count agree with the total-error one? |
+| `seed_stability.py` | `seed_stability.json` | How much of the scale count is training-seed variation? |
+| `sensor_family_summary.py` | `sensor_family_summary.json` | Across-family summary of the sensor-placement study. |
+| `sensor_noise_phase.py` | `sensor_noise_phase.json` | Sensor-count / noise phase diagram of the scale-recoverability index. |
+| `state_scale_requirement.py` | `state_scale_requirement.json` | Does the number of bands a task needs depend on the flow state? |
+| `statistical_unit_check.py` | `statistical_unit_audit.json` | Two statistical checks on the protocol itself; neither retrains anything. |
+| `sufficiency_audit.py` | `sufficiency_audit.json` | Experiment 1 and 2 of the necessity program, on reference fields only. |
+| `task_error_algebra.py` | `task_error_algebra.json` | What the task operators do to a reconstruction error, written exactly. |
+| `task_failure_check.py` | `task_failure_audit.json` | Is there a task-level failure that the global error cannot see? |
+| `task_truncation_curves.py` | `task_truncation_curves.json` | Task truncation curves: E_J(k) and E_J(k)/s_J for every live task, with an interval. |
+| `temporal_dependence.py` | `temporal_dependence.json`, `tables/temporal_dependence.tex` | Temporal dependence of the flow and the resulting bootstrap block length. |
+| `three_paths.py` | `three_paths_audit.json` | Task risk for three paths to the same physical quantity. |
+| `threshold_sensitivity.py` | `threshold_sensitivity.json` | Recovery-threshold sensitivity. |
+| `tolerance_ladder.py` | `tolerance_ladder.json` | The task-tolerance ladder: which tau_J does each reported failure rate belong to? |
+| `transform_symmetry_check.py` | `transform_symmetry_check.json`, `transform_symmetry_check.csv` | Transform-symmetry control experiment. |
+| `truncation_reference_audit.py` | `truncation_reference_audit.json`, `truncation_reference_audit.csv` | Accuracy of the POD truncation used as the reconstruction reference. |
+| `truncation_truth_vs_pred.py` | `truncation_truth_vs_pred.json` | The two truncation curves side by side: the field's, and the reconstruction's. |
+| `wavelet_family_sensitivity.py` | `wavelet_family_sensitivity.json` | Sensitivity of the band errors to the choice of wavelet basis. |
+| `within_config_physics_bootstrap.py` | `within_config_physics_bootstrap.json` | Within-configuration correlation of the scale index and the global error with the Laplacian error. |
+
+The tables of the main text and of the supplement quote numbers from these artifacts; a table's quantity names the producer that computes it.
 
 ## 4. Data
 
 | Dataset | Local file | Public source | Role |
 |---|---|---|---|
 | NC | `data/cylinder2d_q1.npy` | ETH Zürich CGL, 2-D unsteady cylinder flow (Gerris, Re = 160); Günther, Gross & Theisel, ACM TOG (2017) | primary: the full reconstruction study |
-| RDB | `data/rdb_h5.npy` | PDEBench, 2-D shallow-water radial dam break, doi 10.18419/DARUS-2986 | POD-rank adequacy only (supplementary fig. S3, tables S4–S6) |
-| SST | `data/sst_weekly.npy` | NOAA OISST weekly sea-surface temperature, packaged by the Senseiver dataset, doi 10.5281/zenodo.8290040 | POD-rank adequacy only |
+| RDB | `data/rdb_h5.npy` | PDEBench, 2-D shallow-water radial dam break, doi 10.18419/DARUS-2986 | second field: task definitions, scale requirements and the estimator comparison |
+| SST | `data/sst_weekly.npy` | NOAA OISST weekly sea-surface temperature, packaged by the Senseiver dataset, doi 10.5281/zenodo.8290040 | rank adequacy of the POD representation |
 
 You build the sensor masks and the trained runs locally: `features/sensors/incremental_masks.py` draws the masks from their seeds, and `applications/pipelines/03_train_estimators.py` trains the estimators. `scripts/download_data.sh` and `scripts/reproduce_all.sh` list the inputs and the order of the steps.
 

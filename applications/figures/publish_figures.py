@@ -2,12 +2,11 @@
 
 The figure scripts write into ``artifacts/figures`` and the repository contains no generated output. A submission has to be self-contained, so the paper sources keep their own copy of the PDFs next to the LaTeX files; this module is the explicit step that updates that copy.
 
-The destination defaults to the paper directory used locally and can be pointed elsewhere with ``--destination``. ``--check`` reports the differences without copying anything.
+``--destination`` names the directory that holds the paper sources; the repository keeps no copy of its own. ``--check`` reports the differences without copying anything.
 
 Usage
-    python applications/figures/publish_figures.py
-    python applications/figures/publish_figures.py --check
     python applications/figures/publish_figures.py --destination /path/to/figures
+    python applications/figures/publish_figures.py --destination /path/to/figures --check
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "artifacts" / "figures"
-DEFAULT_DESTINATION = ROOT / "thesis_work" / "manuscript_jfm" / "figures"
 
 
 def digest(path: Path) -> str:
@@ -29,7 +27,8 @@ def digest(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--destination", default=str(DEFAULT_DESTINATION))
+    parser.add_argument("--destination", required=True,
+                        help="directory that holds the paper's figure copies")
     parser.add_argument("--check", action="store_true",
                         help="report the differences without copying")
     args = parser.parse_args()

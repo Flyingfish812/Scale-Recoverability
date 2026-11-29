@@ -31,7 +31,7 @@ reports whether s_J, the truncation curve and the stopping level move.
 
 Inputs
     data/cylinder2d_q1.npy, data/rdb_h5.npy
-    paper-evidence/01_contracts/s_j.json
+    configs/task_scales.json
 Output
     artifacts/statistics/boundary_protocol_audit.json
 
@@ -75,7 +75,7 @@ from luna.core.progress import track  # noqa: E402
 OUTPUT = ROOT / "artifacts" / "statistics" / "boundary_protocol_audit.json"
 NC_DATA = ROOT / "data" / "cylinder2d_q1.npy"
 RDB_DATA = ROOT / "data" / "rdb_h5.npy"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 
 MODES = ("periodization", "symmetric", "reflect", "zero", "constant")
 BASELINE_MODE = "periodization"

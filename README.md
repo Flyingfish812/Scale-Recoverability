@@ -48,7 +48,7 @@ applications/                    paper pipeline
   statistics/                    one module per statistic of the paper
   figures/                       one module per figure of the paper
   configs/, config.py            experiment definitions (YAML)
-configs/                         dataset definitions (TOML)
+configs/                         dataset definitions (TOML), task scales and the task registry
 environment/                     conda environment definition
 tests/unit/                      pytest unit tests (metric identities, DWT orthogonality, ...)
 scripts/                         helper scripts (data fetch, full reproduction)
@@ -57,7 +57,7 @@ Makefile                         one-click entry points
 
 Every statistic lives in `artifacts/statistics/` and is written by one module in `applications/statistics/`; every figure lives in `artifacts/figures/` and is drawn by one module in `applications/figures/`. `TRACEABILITY.md` maps each figure, table and statistic of the paper to those modules.
 
-The file names of the figure scripts follow the order in which the figures were first drawn and are kept stable, so the number in a file name is not always the number in the paper: `fig09_cross_model_bands.py` draws main figure 5 and `fig05_wavelet_vs_fourier.py` draws supplementary figure S6. The mapping is the table in `TRACEABILITY.md`.
+The figure scripts are named after the figure they draw — `fig01_`–`fig07_` for the main text and `figS01_`–`figS03_` for the supplement — and `make_all_figures.py` runs them in paper order. `TRACEABILITY.md` lists, for each script, the statistics artifacts it reads.
 
 ## Datasets
 

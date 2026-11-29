@@ -1,0 +1,48 @@
+# Task registry: one entry per task quantity, with the dataset prefix in the id.
+# role     primary / secondary are the quantities the paper tables quote;
+#          audit entries are computed but not quoted.
+# formula  the discrete definition evaluated in applications/statistics/sufficiency_audit.py
+tasks:
+- task_id: NC_DEFICIT
+  role: primary
+  formula: J = -sum_{y in 14..65} u(100, y)
+  physical_unit: discrete sum over grid points, no dy factor; the summand is the normalised velocity,
+    so the unit is "one grid point" times the velocity scale
+- task_id: NC_CIRCULATION
+  role: primary
+  formula: J = sum_{y in 14..39, x in 18..156} omega(x, y), omega = dv/dx - du/dy
+  physical_unit: discrete sum over grid points, no dx dy; summand is the vorticity, so the unit is grid
+    points^2 times the vorticity scale
+- task_id: NC_MOMENTUM_FLUX
+  role: primary
+  formula: J = sum_{y in 14..65} u(1 - u) at x = 100
+  physical_unit: discrete sum over grid points; summand u(1-u) is dimensionless because u is normalised
+    by the freestream, so the unit is grid points
+- task_id: NC_ENSTROPHY
+  role: secondary
+  formula: J = sum_{x,y in box} omega^2, box = rows 14..65, cols 18..156
+  physical_unit: vorticity^2 x grid points^2 (discrete sum)
+- task_id: NC_PEAK_VORTICITY
+  role: 'retired_at_one_percent (X-11): the 1 % tolerance sits below the rank-128 representation error'
+  formula: J = max_{box} |omega|
+  physical_unit: vorticity
+- task_id: RDB_VOLUME
+  role: primary
+  formula: J = sum_{x,y in 12..115 x 13..114} h
+  physical_unit: depth x grid points^2 (discrete sum over the interior window, no dx dy)
+- task_id: RDB_RADIAL_MOMENT
+  role: primary
+  formula: J = sum h * r, r measured from the interior centre
+  physical_unit: depth x radius x grid points^2 (discrete sum over the interior window, no dx dy)
+- task_id: RDB_FRONT_RADIUS
+  role: RETIRED (X-01)
+  formula: outermost radius bin whose azimuthal mean depth reaches half the peak
+  physical_unit: radius in grid points (retired quantity)
+- task_id: RDB_MAX_GRADIENT
+  role: appendix_only (X-03)
+  formula: J = max_{interior} |grad h|
+  physical_unit: depth / grid point
+- task_id: RDB_FRONT_GRADIENT
+  role: RETIRED
+  formula: azimuthal mean of |grad h| beyond 0.75 of the maximum radius
+  physical_unit: depth / grid point

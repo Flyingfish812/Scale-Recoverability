@@ -2,13 +2,10 @@
 # -*- coding: utf-8 -*-
 """fig02_band_structure.py — what the five bands actually look like in the flow.
 
-Why this figure exists
-    The first version of Figure 2 answered "how much energy sits in each band" and
-    "how much scale does each task need" with curves. The referee's objection was
-    about something else: which spatial structures A4, W4, W3, W2, W1 correspond to
-    in a real wake. A share of 96.6 % in A4 means nothing to a reader who has not seen
-    the field that carries it, and it is actively misleading if most of that share is
-    the mean flow.
+Figure 2 has to show which spatial structures $A_4$, $W_4$, $W_3$, $W_2$, $W_1$
+correspond to in a real wake, not only how energy is distributed across them. A share
+of 96.6 % in A4 means nothing to a reader who has not seen the field that carries it,
+and it is misleading if most of that share is the mean flow.
 
 Panels
     (a) per-band energy share, quantile band over frames, both datasets
@@ -48,16 +45,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import style as ps  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
-from applications.statistics.mode_scale_energy import _band_components  # noqa: E402
-
 STATS = _ROOT / "artifacts" / "statistics"
 OUT_DIR = _ROOT / "artifacts" / "figures"
-POD_BUNDLE = _ROOT / "artifacts" / "pod_bases" / "cylinder2d_q1" / "pod_base_bundle.npz"
-SOURCE = _ROOT / "data" / "cylinder2d_q1.npy"
+#: Fields and spectra, written by applications.statistics.band_structure_panels.
+PANELS = STATS / "band_structure_panels.npz"
 
 BANDS = ("A4", "W4", "W3", "W2", "W1")
-#: The frame Figure 4 uses, so the two figures describe the same snapshot.
-SNAPSHOT = 71
 #: Display floor for the log axis of panel (c): the reference field's truncation error
 #: at k = 5 is exactly zero, so the point is drawn at this value and labelled.
 FLOOR = 1e-6
@@ -82,10 +75,10 @@ def panel_title(axis, letter: str, text: str) -> None:
     letters sit on the same corner.
     """
     axis.text(0.0, 1.015, f"({letter})", transform=axis.transAxes,
-              fontsize=ps.LABEL_FONT - 0.5, fontweight="bold", va="bottom",
+              fontsize=ps.FS_LABEL - 0.5, fontweight="bold", va="bottom",
               ha="left", clip_on=False)
     axis.text(0.140, 1.015, text, transform=axis.transAxes,
-              fontsize=ps.TITLE_FONT - 1.0, va="bottom", ha="left",
+              fontsize=8.5, va="bottom", ha="left",
               clip_on=False)
 
 
@@ -110,7 +103,7 @@ def draw_shares(axis, shares: dict, dataset: str, *, fluctuation: bool,
     axis.set_xticks(positions)
     axis.set_xticklabels(BANDS)
     ps.style_axis(axis, ylabel="energy share", grid_axis="y")
-    title = "fluctuation field" if fluctuation else "full field"
+    title = "$u'$" if fluctuation else "full field"
     panel_title(axis, letter, f"{DATASET_LABEL.get(dataset, dataset)}: {title}")
 
 
@@ -131,17 +124,24 @@ def draw_truncation(axis, curves: dict, dataset: str, colour_map: dict,
                   label=TASK_LABEL.get(task, task))
     axis.set_yscale("log")
     axis.axhline(0.05, color=ps.TAU_COLOR, linewidth=0.9, linestyle="--")
-    axis.text(0.98, 0.062, r"tolerance $0.05\,s_J$", color=ps.TAU_COLOR,
-              fontsize=ps.BASE_FONT - 1,
-              va="bottom", ha="right", transform=axis.get_yaxis_transform())
+    # The curves cross the space under the tolerance line, so the label sits on
+    # a light patch rather than on top of a curve.
+    axis.text(0.03, 0.030, r"$0.05\,s_J$ tolerance", color=ps.TAU_COLOR,
+              fontsize=ps.FS_TICK, va="top", ha="left",
+              transform=axis.get_yaxis_transform(),
+              bbox=dict(facecolor="white", edgecolor="none", alpha=0.85,
+                        pad=0.8))
     axis.set_xlim(0.6, 5.4)
     axis.set_xticks(range(1, 6))
     axis.set_xticklabels([f"+{band}" if band != "A4" else "A4" for band in BANDS],
                          rotation=45, ha="right")
     axis.axhline(FLOOR, color=ps.GRAY, linewidth=0.7, linestyle=":")
-    axis.text(0.98, FLOOR * 1.6, f"$k$=5 is zero, drawn at {FLOOR:g}",
-              transform=axis.get_yaxis_transform(), ha="right", va="bottom",
-              fontsize=ps.BASE_FONT - 1.9, color=ps.GRAY)
+    # Left end of the floor line: the curves leave that corner empty, whereas at
+    # the right end they fall through the note.
+    axis.text(0.03, FLOOR * 1.6, "$k$=5 is zero,\ndrawn at $10^{%d}$"
+              % int(round(np.log10(FLOOR))),
+              transform=axis.get_yaxis_transform(), ha="left", va="bottom",
+              fontsize=ps.FS_ANNOT, color=ps.GRAY, linespacing=1.15)
     ps.style_axis(axis, ylabel=r"$E_J(k)$ in $s_J$", grid_axis="y")
     axis.set_xlabel("cumulative bands", fontsize=ps.BASE_FONT)
     panel_title(axis, letter,
@@ -150,69 +150,24 @@ def draw_truncation(axis, curves: dict, dataset: str, colour_map: dict,
     # curves (they start at 1 and only fall) nor the note about the display floor
     # at the bottom.
     axis.set_ylim(FLOOR * 0.7, 400)
-    axis.legend(frameon=False, fontsize=ps.BASE_FONT - 1.8, loc="upper right",
-                handlelength=1.1, labelspacing=0.2)
+    # The curves cross the legend corner in this panel, so the legend carries a
+    # light patch; a frame-less legend put the entry text on top of the navy
+    # curve.
+    axis.legend(fontsize=ps.FS_TICK, loc="upper right", handlelength=1.1,
+                labelspacing=0.2, frameon=True, framealpha=0.9,
+                edgecolor="none", facecolor="white", borderpad=0.25,
+                handletextpad=0.5)
 
 
-def radial_spectrum(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    power = np.abs(np.fft.fftshift(np.fft.fft2(field))) ** 2
-    rows, columns = field.shape
-    ky = np.fft.fftshift(np.fft.fftfreq(rows))[:, None]
-    kx = np.fft.fftshift(np.fft.fftfreq(columns))[None, :]
-    radius = np.hypot(ky, kx)
-    bins = np.arange(0.0, radius.max() + 0.02, 0.02)
-    index = np.digitize(radius.ravel(), bins) - 1
-    total = np.zeros(bins.size - 1)
-    counts = np.zeros(bins.size - 1)
-    np.add.at(total, index, power.ravel())
-    np.add.at(counts, index, 1.0)
-    keep = counts > 0
-    return bins[:-1][keep], total[keep] / counts[keep]
+def load_panels() -> dict:
+    """The fluctuation field, the three band fields and their spectra.
 
-
-def band_diagnostics(fluctuation: np.ndarray, components: dict) -> dict:
-    """Where each band's energy sits, and whether the finest band is a seam.
-
-    The transform is periodised, so whatever the field does at the outflow edge is
-    wrapped onto the inflow edge and appears as a thin high-frequency strip. Before
-    the W1 panel can be read as fine-scale wake physics, that strip has to be
-    measured: per band, the share of energy inside a border frame, split into the
-    four edges, plus the share of the strongest pixels that fall in the border.
+    Decomposing the snapshot is a statistic, so this script does not do it: it
+    reads what ``applications.statistics.band_structure_panels`` wrote. A layout
+    change therefore cannot change a single pixel of the panels.
     """
-    mask = np.zeros(fluctuation.shape, dtype=bool)
-    mask[BORDER:-BORDER, BORDER:-BORDER] = True
-    bands = {}
-    for band, field in components.items():
-        power = field ** 2
-        total = float(power.sum())
-        edge = {
-            "left": float(power[:, :BORDER].sum()),
-            "right": float(power[:, -BORDER:].sum()),
-            "top": float(power[:BORDER, :].sum()),
-            "bottom": float(power[-BORDER:, :].sum()),
-        }
-        amplitude = np.abs(field)
-        strong = amplitude >= np.quantile(amplitude, 0.90)
-        bands[band] = {
-            "border_share": float(power[~mask].sum() / total),
-            "border_area_share": float((~mask).sum() / mask.size),
-            "left_edge_share": edge["left"] / total,
-            "right_edge_share": edge["right"] / total,
-            "top_edge_share": edge["top"] / total,
-            "bottom_edge_share": edge["bottom"] / total,
-            "strongest_pixels_in_border_share": float((strong & ~mask).sum()
-                                                      / strong.sum()),
-        }
-    return {
-        "description": "where each band of one fluctuation field carries its energy; "
-                       "used to decide whether the finest-band edge strip may be read "
-                       "as wake physics",
-        "config": {"snapshot": SNAPSHOT, "border_width_px": BORDER,
-                   "wavelet": "db2", "level": 4, "mode": "periodization",
-                   "definition": "border = the outer BORDER rows and columns; shares "
-                                 "are fractions of that band's total energy"},
-        "bands": bands,
-    }
+    with np.load(PANELS) as bundle:
+        return {name: bundle[name] for name in bundle.files}
 
 
 def main() -> int:
@@ -227,20 +182,21 @@ def main() -> int:
     # measured, so the dam-break bars are the full-field ones with an explicit note.
     fluct = measured["fluctuation_band_share"]
 
-    bundle = np.load(str(POD_BUNDLE), allow_pickle=True)
-    mean_field = np.asarray(bundle["mean_field"], dtype=np.float64)
-    fields = np.load(str(SOURCE), allow_pickle=True)
-    frame = np.asarray(fields, dtype=np.float64)[SNAPSHOT]
-    fluctuation = frame[:, :, 0] - mean_field[:, :, 0]
-    components = {band: _band_components(fluctuation)[band] for band in BANDS}
+    panels_payload = load_panels()
+    SNAPSHOT = int(panels_payload["snapshot"])
+    fluctuation = panels_payload["fluctuation"]
+    # only the three bands the figure draws are stored
+    components = {band: panels_payload[f"band_{band}"]
+                  for band in ("A4", "W4", "W1")}
 
     ps.apply()
     # The two field rows are short on purpose: a 2:1 image in a third of the text
     # width is only about 1 in tall, so giving them the same row height as the
     # bar charts left a band of empty canvas above and below every field panel.
-    fig = plt.figure(figsize=(7.0, 6.0))
+    fig = ps.canvas(5.55)
     grid = fig.add_gridspec(3, 3, height_ratios=[1.0, 0.54, 0.54],
-                            wspace=0.52, hspace=0.62)
+                            left=0.085, right=0.998, top=0.948, bottom=0.035,
+                            wspace=0.55, hspace=0.80)
     axes = np.array([[fig.add_subplot(grid[row, column])
                       for column in range(3)] for row in range(3)])
 
@@ -258,8 +214,8 @@ def main() -> int:
     axis.set_xticks(positions)
     axis.set_xticklabels(BANDS)
     ps.style_axis(axis, ylabel="energy share", grid_axis="y")
-    axis.legend(frameon=False, fontsize=ps.BASE_FONT - 1.5, loc="upper right")
-    panel_title(axis, "b", "wake: full field vs fluctuation")
+    axis.legend(frameon=False, fontsize=ps.FS_LEGEND, loc="upper right")
+    panel_title(axis, "b", "full field vs $u'$")
 
     colour_map = {"deficit": ps.MODEL_COLORS["MLP"],
                   "circulation": ps.MODEL_COLORS["Ridge"],
@@ -292,7 +248,7 @@ def main() -> int:
         panel_title(axis, letter, title)
         colorbar = plt.colorbar(image, ax=axis, orientation="horizontal",
                                 fraction=0.055, pad=0.06, aspect=26)
-        colorbar.ax.tick_params(labelsize=ps.BASE_FONT - 1.0, length=2)
+        colorbar.ax.tick_params(labelsize=ps.FS_TICK, length=2)
         # After the bar has taken its space: anchoring north puts the shrunk
         # image box at the top of the cell, so (g) lines up with (h) and (i).
         axis.set_anchor("N")
@@ -300,27 +256,33 @@ def main() -> int:
 
     # (h) spectral support: each component is a band pass, so the names mean something
     axis = axes[2, 1]
-    k, power = radial_spectrum(fluctuation)
-    keep = power > 0
-    axis.loglog(k[keep], power[keep] / power.max(), color="black", linewidth=1.3,
-                label=r"$u-\bar u$")
-    for band in ("A4", "W4", "W1"):
-        k, power = radial_spectrum(components[band])
+    spectra = {"fluctuation": fluctuation}
+    spectra.update({band: components[band] for band in ("A4", "W4", "W1")})
+    for name, field in spectra.items():
+        k = panels_payload[f"spectrum_k_{name}"]
+        power = panels_payload[f"spectrum_power_{name}"]
         keep = power > 0
-        axis.loglog(k[keep], power[keep] / power.max(), color=ps.BAND_COLORS[band],
-                    linewidth=1.1, label=band)
+        colour = "black" if name == "fluctuation" else ps.BAND_COLORS[name]
+        label = r"$u-\bar u$" if name == "fluctuation" else name
+        axis.loglog(k[keep], power[keep] / power.max(), color=colour,
+                    linewidth=1.7 if name == "fluctuation" else 1.4,
+                    label=label)
     axis.set_ylim(1e-8, 3)
     axis.set_xlabel(r"$|k|$ (cycles per grid point)")
     ps.style_axis(axis, grid_axis="both")
-    axis.legend(frameon=False, fontsize=ps.BASE_FONT - 1.5, loc="lower left")
-    panel_title(axis, "h", "spectral support (each normalised)")
+    # Same reason as (c): the four spectra run through the legend corner.
+    legend = axis.legend(fontsize=ps.FS_LEGEND, loc="lower left", frameon=True,
+                         framealpha=1.0, edgecolor="0.75", facecolor="white",
+                         borderpad=0.2, handletextpad=0.4, handlelength=1.3,
+                         labelspacing=0.18)
+    legend.set_zorder(20)
+    panel_title(axis, "h", "spectral support")
 
     # (i) the same for the dam break, where A4 already satisfies the task tolerance
     draw_shares(axes[2, 2], band_shares(shares_payload, "rdb"), "rdb",
                 fluctuation=False, letter="i")
 
     w1 = components["W1"]
-    diagnostics = band_diagnostics(fluctuation, components)
     for axis, field in ((axes[1, 2], components["W4"]), (axes[2, 0], w1)):
         axis.add_patch(plt.Rectangle((BORDER - 0.5, BORDER - 0.5),
                                      field.shape[1] - 2 * BORDER,
@@ -328,11 +290,6 @@ def main() -> int:
                                      fill=False, edgecolor="black",
                                      linewidth=0.8, linestyle="--"))
     ps.save(fig, OUT_DIR, "fig02_band_structure")
-    (STATS / "band_structure_diagnostics.json").write_text(
-        json.dumps(diagnostics, indent=1), encoding="utf-8")
-    print(f"  W1: {diagnostics['bands']['W1']['border_share']:.3f} of its energy in "
-          f"the {BORDER}-pixel border, of which the right edge holds "
-          f"{diagnostics['bands']['W1']['right_edge_share']:.3f}")
     print(f"  snapshot {SNAPSHOT}, fluctuation share A4 = {fluct['A4']:.4f}, "
           f"W4 = {fluct['W4']:.4f}, W1 = {fluct['W1']:.4f}")
     return 0

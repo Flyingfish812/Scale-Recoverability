@@ -71,61 +71,14 @@ CONDITIONS = (("global_only", "global error only"),
 CONDITION_COLOURS = (ps.GRAY, ps.MODEL_COLORS["Ridge"], ps.MODEL_COLORS["MLP"])
 
 
-def band_correlation() -> dict:
-    """Pooled Pearson correlation of the five band errors, plus the per-cell one.
+def load_correlation() -> dict:
+    """The correlation summary of the five band errors, from the statistics layer.
 
-    Pooling every scored reconstruction mixes models, budgets and noise levels, so
-    the matrix says "these five errors move together across the whole sweep", not
-    "inside one configuration". The E-CORR protocol asks the second question, which
-    is a rank correlation computed cell by cell; both are stored so the figure can
-    label which is which instead of letting the pooled number speak for both.
+    Correlating the bands of 48000 reconstructions is a statistic, so this script
+    reads what ``applications.statistics.band_error_correlation`` wrote instead of
+    re-deriving it; the figure only draws the matrix and its eigen-decomposition.
     """
-    from scipy.stats import spearmanr
-
-    records = json.loads((STATS / "band_error_records.json").read_text(
-        encoding="utf-8"))["records"]
-    values = np.array([[row["band_errors"][band]["total"] for band in BANDS]
-                       for row in records])
-    values = values[np.all(np.isfinite(values), axis=1)]
-    correlation = np.corrcoef(values, rowvar=False)
-    eigenvalues = np.linalg.eigvalsh(correlation)[::-1]
-
-    cells: dict[tuple, list] = {}
-    for row in records:
-        key = (row["model"], row["sensor_count"], row["noise_sigma"])
-        cells.setdefault(key, []).append(
-            [row["band_errors"][band]["total"] for band in BANDS])
-    rhos = []
-    pairs = [(i, j) for i in range(5) for j in range(i + 1, 5)]
-    for rows in cells.values():
-        block = np.asarray(rows, dtype=float)
-        if not np.all(np.isfinite(block)):
-            continue
-        for i, j in pairs:
-            rho = float(spearmanr(block[:, i], block[:, j]).statistic)
-            if np.isfinite(rho):
-                rhos.append(rho)
-    payload = {"description": "correlation of the five band errors over every "
-                             "scored wake reconstruction of the sweep",
-               "n_rows": int(values.shape[0]),
-               "bands": list(BANDS),
-               "pearson": correlation.round(6).tolist(),
-               "pc1_share": float(eigenvalues[0] / eigenvalues.sum()),
-               "eigenvalues": eigenvalues.round(6).tolist(),
-               "min_offdiagonal": float(correlation[np.triu_indices(5, 1)].min()),
-               "pooled_or_per_cell": (
-                   "pearson is pooled over all rows (descriptive); spearman is "
-                   "computed inside each (model, sensor count, noise) cell and "
-                   "summarised, and it is a *between-band* statistic: the pair is "
-                   "(band i, band j) of the same reconstruction. E-CORR is a "
-                   "different quantity -- each band error against the global error, "
-                   "in ger_band_correlation.json"),
-               "n_cells": len(cells),
-               "spearman_per_cell": {
-                   "median": float(np.median(rhos)), "q05": float(np.percentile(rhos, 5)),
-                   "q95": float(np.percentile(rhos, 95)), "n_pairs": len(rhos)}}
-    DIAGNOSTIC.write_text(json.dumps(payload, indent=1), encoding="utf-8")
-    return payload
+    return json.loads(DIAGNOSTIC.read_text(encoding="utf-8"))
 
 
 def main() -> int:
@@ -152,21 +105,23 @@ def main() -> int:
                     "auc_increment_observed")
                 if increment is not None and np.isfinite(increment):
                     block_increments[name] = float(increment)
-    correlation = band_correlation()
+    correlation = load_correlation()
 
     ps.apply()
-    fig = plt.figure(figsize=(7.2, 2.95))
-    outer = fig.add_gridspec(1, 3, width_ratios=[1.25, 1.25, 1.0],
-                             left=0.065, right=0.99, top=0.88, bottom=0.31,
-                             wspace=0.44)
-    # Panel (c) is two short panels stacked: how much of the five-band error
+    fig = ps.canvas(4.95)
+    # Two panels per row. A bar chart squeezed into a third of the text width is
+    # taller than it is wide, and every label inside it collides; at half width the
+    # bars and their tick labels keep their proportions.
+    outer = fig.add_gridspec(2, 2, height_ratios=[1.42, 1.0],
+                             left=0.115, right=0.995, top=0.950, bottom=0.245,
+                             wspace=0.34, hspace=0.92)
+    # Panel (c) is two short panels side by side: how much of the five-band error
     # vector sits on one direction, and the ten band-pair correlations. The
     # earlier version was a single 5 x 5 heatmap whose cells were all one shade,
     # so the only content was the numbers printed inside them.
-    inner = outer[0, 2].subgridspec(2, 1, height_ratios=[1.0, 0.80], hspace=1.0)
     axes = [fig.add_subplot(outer[0, 0]), fig.add_subplot(outer[0, 1]),
-            fig.add_subplot(inner[0, 0])]
-    pair_axis = fig.add_subplot(inner[1, 0])
+            fig.add_subplot(outer[1, 0])]
+    pair_axis = fig.add_subplot(outer[1, 1])
 
     # ── (a) the same accepted set under three conditions ──
     ax = axes[0]
@@ -207,28 +162,36 @@ def main() -> int:
     # not lose is the empty cell: a missing bar has to read as "none" rather than
     # as a rate of zero, so one label covers all empty conditions of that group.
     for group, places in empty_positions.items():
-        ax.annotate("none" if len(places) == 1 else "none (all conditions)",
+            # The caption defines "none"; spelling it out ran into the legend.
+        ax.annotate("none",
                     (float(np.mean(places)), 0.25), textcoords="offset points",
                     xytext=(0, 2), ha="center", va="bottom", rotation=90,
-                    fontsize=ps.BASE_FONT - 1.5, color=ps.ACCENT)
+                    fontsize=ps.FS_LEGEND, color=ps.ACCENT)
     ax.set_xticks(np.arange(len(tasks)))
-    ax.set_xticklabels([short[name] for _, name in tasks],
-                       fontsize=ps.BASE_FONT)
+    ax.set_xticklabels([short[name] for _, name in tasks], fontsize=ps.FS_TICK)
     # The group labels sit below the per-target threshold labels; at -0.22 they read
     # "wake" on top of "GER<=0.005".
-    ax.text(0.02, -0.34, "wake", transform=ax.transAxes, fontsize=ps.BASE_FONT - 2,
+    ax.text(0.00, -0.285, "wake", transform=ax.transAxes, fontsize=ps.FS_LEGEND,
             color=ps.GRAY)
-    ax.text(0.72, -0.34, "dam break", transform=ax.transAxes,
-            fontsize=ps.BASE_FONT - 2, color=ps.GRAY)
+    ax.text(0.62, -0.285, "dam break", transform=ax.transAxes,
+            fontsize=ps.FS_LEGEND, color=ps.GRAY)
     ps.style_axis(ax, ylabel="task failure rate (%)", legend=True,
-                  legend_kw={"loc": "upper right", "fontsize": ps.BASE_FONT - 2})
+                  legend_kw={"loc": "upper right", "fontsize": ps.FS_LEGEND,
+                             "handlelength": 1.0, "labelspacing": 0.2})
     ax.set_title(rf"task tolerance ${TASK_TOLERANCE:g}\,s_J$",
-                 fontsize=ps.TITLE_FONT - 0.5)
-    for position, (_, name) in enumerate(tasks):
-        ax.annotate(f"GER$\\leq${thresholds[name]:g}", (position, 0),
-                    textcoords="offset points", xytext=(0, -28), ha="center",
-                    fontsize=ps.BASE_FONT - 1.5, color=ps.GRAY)
-    ps.panel_label(ax, "a", x=-0.24)
+                 fontsize=ps.FS_TITLE, pad=3.0)
+    # The cutoff is printed under each task name at the tick size instead of in a
+    # second annotation row: three "GER<=..." labels of the old size touched each
+    # other across a 1.55 in column.
+    ax.set_xticklabels([f"{short[name]}\n$\\leq${thresholds[name]:g}"
+                        for _, name in tasks], fontsize=ps.FS_TICK,
+                       linespacing=1.15)
+    # One "GER" heads the threshold row: writing it under all three ticks made the
+    # three labels touch at the printed width.
+    ax.annotate("GER", (0.0, 0.0), xycoords="axes fraction",
+                textcoords="offset points", xytext=(-11, -17), ha="right",
+                fontsize=ps.FS_TICK, color=ps.GRAY, annotation_clip=False)
+    ps.panel_label(ax, "a", x=-0.16, y=1.06)
 
     # ── (b) the three AUCs, the increment and its null ──
     ax = axes[1]
@@ -241,25 +204,32 @@ def main() -> int:
     usable = list(cells)
     fields = (("auc_global", "global error", ps.GRAY),
               ("auc_capacity_matched", "global-error logistic", ps.MODEL_COLORS["Ridge"]),
-              ("auc_bands", "five bands", ps.MODEL_COLORS["MLP"]))
+              ("auc_bands", "global error + five bands", ps.MODEL_COLORS["MLP"]))
     for offset, (field, label, colour) in enumerate(fields):
         values = [cells[name][field] for name in usable]
         positions = np.arange(len(usable)) + (offset - 1) * width
         ax.bar(positions, values, width=width * 0.9, color=colour, label=label,
                linewidth=0)
     ax.set_xticks(np.arange(len(usable)))
-    ax.set_xticklabels([short[name] for name in usable], fontsize=ps.BASE_FONT)
-    ax.set_ylim(0.45, 1.06)
+    ax.set_xticklabels([short[name] for name in usable], fontsize=ps.FS_TICK)
+    # Same convention as panel (a): one entry per line, in the empty band above the
+    # bars. Three entries side by side were wider than the panel and ran into the
+    # duplicate-detection note.
+    # An AUC lives on [0, 1]; the headroom that carried the legend stretched the
+    # ordinate to 1.72 and flattened the differences this panel exists to show. The
+    # legend goes under the axes instead.
+    ax.set_ylim(0.0, 1.05)
     ps.style_axis(ax, ylabel="ROC AUC of the failure split", legend=True,
-                  legend_kw={"loc": "upper center", "ncol": 3,
-                             "bbox_to_anchor": (0.5, 1.20),
-                             "fontsize": ps.BASE_FONT - 2})
-    ps.panel_label(ax, "b", x=-0.20)
+                  legend_kw={"loc": "upper center", "ncol": 2,
+                             "bbox_to_anchor": (0.5, -0.13),
+                             "fontsize": ps.FS_LEGEND, "handlelength": 1.0,
+                             "columnspacing": 1.1, "borderaxespad": 0.0})
+    ps.panel_label(ax, "b", x=-0.16, y=1.06)
     for position, name in zip(np.arange(len(usable)), usable):
         cell = cells[name]
         ax.annotate(f"$\\Delta$={cell['increment_over_capacity_matched']:+.3f}",
-                    (position, 1.015), ha="center", va="bottom",
-                    fontsize=ps.BASE_FONT - 1.5)
+                    (position, 1.01), ha="center", va="bottom",
+                    fontsize=ps.FS_LEGEND)
     # Two protocols share this panel, so the note has to name both: the bars are the
     # grouped five-fold split, the interval below is the independent 62-frame block
     # re-check of the same increment. The grouping unit is not uniform across the
@@ -271,18 +241,19 @@ def main() -> int:
     # Each blocked-CV interval now carries its own task name: reading them off the
     # bar order alone was reported as a legibility problem, and the two numbers are
     # close enough that a reader could swap them.
-    notes = [f"$\\Delta$AUC {block_increments[name]:+.3f} "
-             f"[{block_intervals[name][0]:+.3f},{block_intervals[name][1]:+.3f}]"
-             for name in usable
-             if name in block_intervals and name in block_increments]
-    if notes:
-        ax.annotate("bars: grouped CV  (wake: frame, dam break: trajectory)\n"
-                    "blocked CV ($\\Delta$AUC, 95\\% interval)\n"
-                    "  deficit: " + notes[0] + ("\n  circulation: " + notes[1]
-                                               if len(notes) > 1 else ""),
-                    (0.5, 0), xycoords="axes fraction", textcoords="offset points",
-                    xytext=(0, -15), ha="center", va="top", linespacing=1.35,
-                    fontsize=ps.BASE_FONT - 2, color="#333333")
+    # Two protocols share this panel, so the footnote names both: the bars are the
+    # grouped five-fold split, the numbers are the independent 62-frame block
+    # re-check of the same increment. The grouping unit is not uniform across the
+    # three tasks -- wake folds follow the frame, dam-break folds follow the
+    # trajectory -- so the note says so. Printed inside the panel these three
+    # numbers would need three lines of a 1.5 in column; as a footnote they fit on
+    # one line at the same size.
+    blocked = [name for name in usable
+               if name in block_intervals and name in block_increments]
+    blocked_note = "; ".join(
+        f"{short[name]} {block_increments[name]:+.3f} "
+        f"[{block_intervals[name][0]:+.3f}, {block_intervals[name][1]:+.3f}]"
+        for name in blocked)
 
     # ── (c) the five band errors are one direction, not five ──
     # What the panel has to carry is not the individual matrix entries but two
@@ -299,52 +270,67 @@ def main() -> int:
     for index, value in enumerate(shares):
         ax.annotate(f"{value:.1f}", (index, value), ha="center", va="bottom",
                     textcoords="offset points", xytext=(0, 1.5),
-                    fontsize=ps.BASE_FONT - 1.5)
+                    fontsize=ps.FS_LEGEND)
     ax.set_xticks(np.arange(5))
-    ax.set_xticklabels([f"PC{i + 1}" for i in range(5)])
-    ax.set_ylim(0, 118)
+    ax.set_xticklabels([f"PC{i + 1}" for i in range(5)], fontsize=ps.FS_TICK)
+    ax.set_ylim(0, 128)
     ax.set_yticks([0, 50, 100])
     ps.style_axis(ax, ylabel="variance share (%)", grid_axis="y")
     ax.set_title(f"PC1 explains {shares[0]:.1f}%",
-                 fontsize=ps.TITLE_FONT - 1.2, pad=3)
-    ps.panel_label(ax, "c", x=-0.40, y=1.16)
+                 fontsize=ps.FS_TITLE, pad=3)
+    ps.panel_label(ax, "c", x=-0.30, y=1.10)
 
     # The ten pairs, each a dot; a shared axis with the first panel would tempt
     # the reader to compare a correlation with a share, so the scale is stated in
     # the label instead.
-    values = np.array(sorted(matrix[i, j] for i, j in pairs))
+    # The pairs are sorted by correlation, so the ordinate carries which pair a dot
+    # belongs to; without tick labels and an axis name the panel showed ten
+    # anonymous dots.
+    named = sorted((matrix[i, j], f"{BANDS[i]}\u2013{BANDS[j]}")
+                   for i, j in pairs)
+    values = np.array([value for value, _ in named])
     pair_axis.plot(values, np.arange(values.size), linestyle="none", marker="o",
                    markersize=3.6, color=ps.MODEL_COLORS["MLP"])
     pair_axis.axvline(values[0], color=ps.GRAY, linewidth=0.8, linestyle=":")
-    pair_axis.annotate(f"min {values[0]:.2f}", (0.805, values.size - 1.4),
-                       fontsize=ps.BASE_FONT - 1.5, color=ps.GRAY, ha="left",
-                       va="top")
+    pair_axis.annotate(f"min {values[0]:.2f}", (0.995, 1.2),
+                       fontsize=ps.FS_LEGEND, color=ps.GRAY, ha="right",
+                       va="center")
     pair_axis.set_xlim(0.80, 1.005)
-    pair_axis.set_ylim(-0.8, values.size - 0.2)
-    pair_axis.set_yticks([])
-    ps.style_axis(pair_axis, xlabel="band-pair correlation $r$", grid_axis="x")
-    pair_axis.set_title(f"all {values.size} pairs", fontsize=ps.TITLE_FONT - 1.6,
+    pair_axis.set_ylim(-0.7, values.size - 0.3)
+    pair_axis.set_yticks(np.arange(values.size))
+    pair_axis.set_yticklabels([name for _, name in named], fontsize=ps.FS_LEGEND)
+    ps.style_axis(pair_axis, xlabel="band-pair correlation $r$",
+                  ylabel="band pair", grid_axis="x")
+    pair_axis.set_title(f"all {values.size} pairs", fontsize=ps.FS_TITLE,
                         pad=3)
 
     per_cell = correlation["spearman_per_cell"]
     # Two statistics, both stated: the bars and dots are pooled over every scored
     # row, while the protocol statistic is a rank correlation computed inside each
     # (model, sensor count, noise) cell. A reader must not take the pooled share
-    # as a property of one fixed configuration.
-    pair_axis.text(0.0, -0.86,
-                   f"pooled Pearson, $n$={correlation['n_rows']}, "
-                   f"{correlation['n_cells']} cells",
-                   transform=pair_axis.transAxes,
-                   fontsize=ps.BASE_FONT - 1.5, color=ps.GRAY)
-    pair_axis.text(0.0, -1.16,
-                   f"per-cell Spearman median {per_cell['median']:.2f} "
-                   f"[{per_cell['q05']:.2f}, {per_cell['q95']:.2f}]",
-                   transform=pair_axis.transAxes,
-                   fontsize=ps.BASE_FONT - 1.5, color=ps.GRAY)
+    # as a property of one fixed configuration. Both go on the footnote line: at
+    # the printed width they would not fit under the 1.2 in panel.
+    pooled_note = (f"pooled Pearson over every scored reconstruction "
+                   f"($n$={correlation['n_rows']}, "
+                   f"{correlation['n_cells']} cells); per-cell Spearman median "
+                   f"{per_cell['median']:.2f} "
+                   f"[{per_cell['q05']:.2f}, {per_cell['q95']:.2f}]")
+
+    # One note block per panel: the second line is a continuation and is indented
+    # rather than relabelled, so the block no longer reads "(b) (b) (c)".
+    fig.text(0.006, 0.132,
+             "(b) Bars: grouped five-fold CV, wake folds by frame and dam-break "
+             "folds by trajectory.",
+             fontsize=ps.FS_LEGEND, color="#333333", ha="left", va="baseline")
+    fig.text(0.022, 0.082,
+             "Blocked CV, $\\Delta$AUC with 95\\% interval: " + blocked_note,
+             fontsize=ps.FS_LEGEND, color="#333333", ha="left", va="baseline")
+    fig.text(0.006, 0.032, "(c) " + pooled_note,
+             fontsize=ps.FS_LEGEND, color="#333333", ha="left", va="baseline")
 
     ps.save(fig, OUT_DIR, "fig06_field_vs_task")
-    print(f"  correlation matrix written to {DIAGNOSTIC.name}: "
-          f"min off-diagonal {correlation['min_offdiagonal']:.3f}, "
+    print(f"  {DIAGNOSTIC.name}: min off-diagonal "
+          f"{correlation['min_offdiagonal']:.3f}, "
           f"PC1 {correlation['pc1_share']:.3f}, n={correlation['n_rows']}")
     return 0
 

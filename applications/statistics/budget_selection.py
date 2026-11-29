@@ -25,7 +25,7 @@ Inputs
     data/cylinder2d_q1.npy, artifacts/pod_bases/cylinder2d_q1/pod_base_bundle.npz
     artifacts/pod_model_sweep_nc_seeded/mlp_n*/seed000/mlp_best.pt
     masks2/cylinder2d_80x160_random_inc_n*.csv
-    paper-evidence/01_contracts/s_j.json
+    configs/task_scales.json
 Output
     artifacts/statistics/budget_selection.json
 
@@ -56,7 +56,7 @@ from applications.statistics.sufficiency_audit import nc_quantities  # noqa: E40
 OUTPUT = ROOT / "artifacts" / "statistics" / "budget_selection.json"
 DATA = ROOT / "data" / "cylinder2d_q1.npy"
 BUNDLE = ROOT / "artifacts" / "pod_bases" / "cylinder2d_q1" / "pod_base_bundle.npz"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 SEEDED = ROOT / "artifacts" / "pod_model_sweep_nc_seeded"
 RIDGE = ROOT / "artifacts" / "ridge_closed_form_sweep_nc"
 MASKS = ROOT / "masks2"

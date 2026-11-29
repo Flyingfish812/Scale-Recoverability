@@ -1,0 +1,117 @@
+{
+  "generated_utc": "2026-10-25T00:55:37Z",
+  "rule": "s_J = population standard deviation of the task over the fit frames of that dataset/seed; fixed before any test error is seen.  NC: the 1201 frames complementary to the seed's 300-frame test set.  RDB: the 4040 train+val frames stored in the checkpoint.",
+  "unit_note": "nc quantities are in the units of the stored field (u/v); rdb in stored depth units",
+  "nc": {
+    "nc_seed0": {
+      "deficit": {
+        "n": 1201,
+        "mean": -50.24729013,
+        "sJ": 0.97126956
+      },
+      "circulation": {
+        "n": 1201,
+        "mean": 73.96344418,
+        "sJ": 20.26833786
+      },
+      "enstrophy": {
+        "n": 1201,
+        "mean": 51.76002354,
+        "sJ": 5.92687814
+      },
+      "momentum_flux": {
+        "n": 1201,
+        "mean": -0.08234265,
+        "sJ": 1.20790609
+      },
+      "peak_vorticity": {
+        "n": 1201,
+        "mean": 0.84688739,
+        "sJ": 0.03971434
+      }
+    },
+    "nc_seed101": {
+      "deficit": {
+        "n": 1201,
+        "mean": -50.24545445,
+        "sJ": 0.96463592
+      },
+      "circulation": {
+        "n": 1201,
+        "mean": 74.09511286,
+        "sJ": 20.00267774
+      },
+      "enstrophy": {
+        "n": 1201,
+        "mean": 51.87026957,
+        "sJ": 5.77758141
+      },
+      "momentum_flux": {
+        "n": 1201,
+        "mean": -0.10017873,
+        "sJ": 1.22117283
+      },
+      "peak_vorticity": {
+        "n": 1201,
+        "mean": 0.84692169,
+        "sJ": 0.03978686
+      }
+    },
+    "nc_seed202": {
+      "deficit": {
+        "n": 1201,
+        "mean": -50.23934939,
+        "sJ": 0.96742059
+      },
+      "circulation": {
+        "n": 1201,
+        "mean": 74.38490967,
+        "sJ": 19.89305779
+      },
+      "enstrophy": {
+        "n": 1201,
+        "mean": 51.85727651,
+        "sJ": 5.75230771
+      },
+      "momentum_flux": {
+        "n": 1201,
+        "mean": -0.08886561,
+        "sJ": 1.22309258
+      },
+      "peak_vorticity": {
+        "n": 1201,
+        "mean": 0.84653554,
+        "sJ": 0.03849944
+      }
+    }
+  },
+  "rdb": {
+    "rdb_seed0": {
+      "volume": {
+        "n": 4040,
+        "mean": 11143.48010348,
+        "sJ": 248.56718955
+      },
+      "radial_moment": {
+        "n": 4040,
+        "mean": 431830.58842052,
+        "sJ": 9834.72317434
+      },
+      "front_radius": {
+        "n": 4040,
+        "mean": 72.0,
+        "sJ": 0.0
+      },
+      "max_gradient": {
+        "n": 4040,
+        "mean": 0.18261347,
+        "sJ": 0.08218629
+      },
+      "front_gradient": {
+        "n": 4040,
+        "mean": 0.0,
+        "sJ": 0.0
+      }
+    }
+  }
+}

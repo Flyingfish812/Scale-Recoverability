@@ -27,7 +27,8 @@ draft.txt
 thesis
 references
 *.tar.gz
-paper-evidence
+*_src.zip
+paper-*
 ns_probe
 
 #---------------------------------------------------------------------------

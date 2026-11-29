@@ -23,7 +23,7 @@ Inputs
     results/20260930_blocked_canonical/p*/pod_bases/cylinder2d_q1/blocked_p*.npz
     results/20260930_blocked_canonical/p*/pod_model_sweep_nc/mlp_n0020/seed*/...
     applications/pipelines/03_train_estimators.py (the blocked split definition)
-    paper-evidence/01_contracts/s_j.json
+    configs/task_scales.json
 Output
     artifacts/statistics/blocked_task_error.json
 
@@ -60,7 +60,7 @@ from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "blocked_task_error.json"
 BLOCKED_ROOT = ROOT / "results" / "20261101_blocked_seeded"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 DATA = ROOT / "data" / "cylinder2d_q1.npy"
 
 TASKS = ("deficit", "circulation", "momentum_flux", "enstrophy")
@@ -175,7 +175,7 @@ def window_reading(tag: str, rows: np.ndarray, sequence, scales: dict) -> dict:
         "n_snapshots": int(len(rows)),
         "n_mlp_seeds": len(run_paths),
         "mlp_seed_directories": [path.parents[2].name for path in run_paths],
-        "normalisation": "the frozen s_J of paper-evidence/01_contracts/s_j.json, "
+        "normalisation": "the frozen s_J of configs/task_scales.json, "
                          "the same scale used by the random-split tables",
         "pod_bundle": str(bundle.relative_to(ROOT)),
         "tasks": summary,

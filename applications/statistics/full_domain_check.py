@@ -19,8 +19,8 @@ copied. It is a NetCDF file with axes (x, y, t) or (x, y, t, channel); the reade
 below accepts either and reports what it found.
 
 Inputs
-    --source  (default: /root/wyr/projects/Sana/datasets/cylinder2d.nc)
-    paper-evidence/01_contracts/s_j.json
+    --source  full-domain NetCDF (default: $LUNA_NC_SOURCE, else data/cylinder2d.nc)
+    configs/task_scales.json
 Output
     artifacts/statistics/full_domain_audit.json
 
@@ -59,8 +59,9 @@ from luna.core.constants import DEFAULT_LEVEL, DEFAULT_WAVELET  # noqa: E402
 from luna.core.progress import track  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "full_domain_audit.json"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
-DEFAULT_SOURCE = Path("/home/wyr/projects/Sana/datasets/cylinder2d.nc")
+SCALES = ROOT / "configs" / "task_scales.json"
+DEFAULT_SOURCE = Path(os.environ.get("LUNA_NC_SOURCE",
+                                     str(ROOT / "data" / "cylinder2d.nc")))
 
 TASKS = ("deficit", "circulation", "momentum_flux", "enstrophy")
 CROP_COLUMNS = 160
@@ -175,7 +176,10 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.source.exists():
-        raise SystemExit(f"{args.source} is not readable from this account")
+        raise SystemExit(
+            f"source file not found: {args.source}; pass --source or set "
+            "LUNA_NC_SOURCE to the full-domain NetCDF of the ETH CGL "
+            "2-D cylinder flow (80 x 640)")
 
     started = time.time()
     frames, layout = open_sequence(args.source)

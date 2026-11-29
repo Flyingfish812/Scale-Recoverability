@@ -57,29 +57,38 @@ def main() -> int:
     tolerance = float(payload["meta"].get("tau", 0.05))
 
     ps.apply()
-    fig, axes = ps.figure(7.2, 2.4, nrows=1, ncols=3,
-                          gridspec_kw={"width_ratios": [1.5, 1.0, 1.0]})
-    fig.subplots_adjust(wspace=0.46)
+    # (a) gets the whole first row; (b) and (c) share the second. Three panels on
+    # one row left the two dense ones about 1.2 in wide.
+    fig = ps.canvas(3.55)
+    # The two-line point labels of (b) no longer reach past the axes, so the
+    # margins give the panels the width the canvas expects instead.
+    outer = fig.add_gridspec(2, 2, left=0.085, right=1.0, top=0.945,
+                             bottom=0.115, wspace=0.30, hspace=0.62)
+    axes = [fig.add_subplot(outer[0, 0:2]), fig.add_subplot(outer[1, 0]),
+            fig.add_subplot(outer[1, 1])]
 
     # ── (a) per-band direct error of each case ──
     ax = axes[0]
     width = 0.16
     for index, band in enumerate(BANDS):
-        heights = [cases[name]["E_direct_mean"][band] for name in names]
+        heights = [max(cases[name]["E_direct_mean"][band], 1e-5)
+                  for name in names]
         ax.bar(np.arange(len(names)) + (index - 2) * width, heights,
                width=width * 0.92, color=ps.BAND_COLORS[band], label=band,
                linewidth=0)
+    ax.set_yscale("log")
+    ax.set_ylim(6e-6, 1.0)
     ax.axhline(tolerance, color=ps.TAU_COLOR, linestyle="--", linewidth=0.9)
     ax.text(len(names) - 0.45, tolerance * 1.25, f"{tolerance:.0%} tolerance",
-            color=ps.TAU_COLOR, fontsize=ps.BASE_FONT - 2.5, ha="right")
+            color=ps.TAU_COLOR, fontsize=ps.FS_ANNOT, ha="right")
     ax.set_xticks(range(len(names)))
-    ax.set_xticklabels([SHORT[name] for name in names], fontsize=ps.BASE_FONT - 2,
+    ax.set_xticklabels([SHORT[name] for name in names], fontsize=ps.FS_ANNOT,
                        rotation=28, ha="right")
     ps.style_axis(ax, ylabel="per-band direct error", legend=True,
                   legend_kw={"loc": "upper left", "ncol": 5,
-                             "fontsize": ps.BASE_FONT - 3,
+                             "fontsize": ps.FS_LEGEND,
                              "columnspacing": 0.6, "handlelength": 0.9})
-    ps.panel_label(ax, "a", x=-0.20)
+    ps.panel_label(ax, "a", x=-0.02, y=1.06)
 
     # ── (b) reported count against the designed count ──
     ax = axes[1]
@@ -89,14 +98,27 @@ def main() -> int:
     ax.plot(expected, reported, linestyle="none", marker="o", markersize=5,
             color=ps.MODEL_COLORS["MLP"], markeredgecolor="white",
             markeredgewidth=0.6)
-    for index, (name, x, y) in enumerate(zip(names, expected, reported)):
-        ax.annotate(SHORT[name], (x, y), textcoords="offset points",
-                    xytext=(5, -8 if index % 2 else 3),
-                    fontsize=ps.BASE_FONT - 3, color=ps.GRAY)
+    # Three points carry six names: (2,2) and (4,4) each hold two cases. Stacking
+    # the pairs one above the other left the two long names touching at the printed
+    # width, so names that share a point are set as one two-line label and each
+    # point sends its label into an empty quadrant (below-right on the lower two,
+    # left on the upper two) instead of along the identity line.
+    grouped: dict[tuple, list[str]] = {}
+    for name, x, y in zip(names, expected, reported):
+        grouped.setdefault((round(x, 3), round(y, 3)), []).append(SHORT[name])
+    anchor = {(2.0, 2.0): (8, -10, "left", "top"),
+              (3.0, 3.0): (0, -11, "center", "top"),
+              (4.0, 4.0): (-8, 0, "right", "center"),
+              (5.0, 5.0): (-8, 5, "right", "bottom")}
+    for (x, y), labels in grouped.items():
+        dx, dy, ha, va = anchor.get((x, y), (6, 0, "left", "center"))
+        ax.annotate("\n".join(labels), (x, y), textcoords="offset points",
+                    xytext=(dx, dy), ha=ha, va=va, linespacing=1.15,
+                    fontsize=ps.FS_LEGEND, color=ps.GRAY)
     ax.set_xlim(0, 5.4)
     ax.set_ylim(0, 5.4)
     ps.style_axis(ax, xlabel="designed scale count", ylabel="reported scale count")
-    ps.panel_label(ax, "b", x=-0.30)
+    ps.panel_label(ax, "b", x=-0.12, y=1.06)
 
     # ── (c) the equal-error pair ──
     ax = axes[2]
@@ -106,15 +128,16 @@ def main() -> int:
         errors = [cases[name]["E_direct_mean"][band] for band in BANDS]
         ax.plot(range(len(BANDS)), errors, marker="o", markersize=3.5,
                 linewidth=1.2, color=colour,
-                label=f"{label}  GER {cases[name]['GER_mean']:.3f}, "
+                label=f"{label}\nGER {cases[name]['GER_mean']:.3f}, "
                       f"$S$={cases[name]['S_full_mean']:.0f}")
     ax.axhline(tolerance, color=ps.TAU_COLOR, linestyle="--", linewidth=0.9)
     ax.set_yscale("log")
     ax.set_xticks(range(len(BANDS)))
     ax.set_xticklabels(BANDS)
     ps.style_axis(ax, xlabel="band", ylabel="per-band direct error", legend=True,
-                  legend_kw={"loc": "lower right", "fontsize": ps.BASE_FONT - 3})
-    ps.panel_label(ax, "c", x=-0.30)
+                  legend_kw={"loc": "lower right", "fontsize": ps.FS_LEGEND,
+                             "labelspacing": 0.35, "handlelength": 1.2})
+    ps.panel_label(ax, "c", x=-0.12, y=1.06)
 
     ps.save(fig, OUT_DIR, "figS01_analytical_anchor")
     print(f"  cases drawn: {names}")

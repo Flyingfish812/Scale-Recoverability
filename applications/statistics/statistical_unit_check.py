@@ -1,4 +1,4 @@
-"""Two statistical checks the v1.4 review asked for, neither of which retrains anything.
+"""Two statistical checks on the protocol itself; neither retrains anything.
 
 1. Dam-break trajectory identity.
    The folds divide the snapshot index by 101. That is only meaningful if the index

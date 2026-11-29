@@ -1,9 +1,9 @@
 """One failure protocol, recomputed end to end, so prose and table cannot diverge.
 
-The review found a sentence quoting +0.156 beside a table showing +0.062, and a
-smaller mismatch between the AUC difference and the increment. Both came from the
-same defect: the failure rate, the two AUCs, the cross-validated increment and the
-permutation test were being read off different rows of a threshold sweep.
+The failure rate, the two AUCs, the cross-validated increment and the permutation
+test all describe one experiment, and they agree only if they are read off the same
+rows of the threshold sweep. Reading them from different rows is how a quoted
+increment ends up disagreeing with the table printed beside it.
 
 This producer fixes one protocol and reports everything from it:
 

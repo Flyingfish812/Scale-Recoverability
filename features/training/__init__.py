@@ -9,10 +9,8 @@ Modules
     vcnn_trainer.py training loop of the convolutional estimator
     vcnn_config.py  configuration dataclasses for the sweep above
 
-``pod_trainer.py`` used to hold a second implementation of the same training loop.
-It was never called by the pipeline and has been archived under
-``paper-evidence/99_retired/``; a second copy of a training loop is how two
-protocols start disagreeing.
+The training loop exists once: a second copy is how two protocols start
+disagreeing.
 """
 
 from features.training.pod_sweep import (

@@ -1,10 +1,9 @@
 """The task-tolerance ladder: which tau_J does each reported failure rate belong to?
 
-The review of v1.3 found the failure protocol's own brief still saying "failure means
-the task error exceeds 10 % of s_J" while the paper, Table 2 and the abstract all quote
-numbers that were computed at 2 %. A label that disagrees with the number it labels is
-the one defect a reader cannot detect, so this producer measures the whole ladder and
-checks the reported row against it.
+Every reported failure rate belongs to one task tolerance, and a label that
+disagrees with the number it labels is the one defect a reader cannot detect. This
+producer measures the whole ladder of tolerances and checks the reported row against
+it.
 
 For every target and every tolerance in (0.02, 0.05, 0.10) it reports:
 
@@ -44,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 OUTPUT = ROOT / "artifacts" / "statistics" / "tolerance_ladder.json"
 PROTOCOL = ROOT / "artifacts" / "statistics" / "failure_protocol.json"
 
-#: The tolerances the review asked to see side by side.
+#: The tolerances reported side by side.
 TOLERANCES = (0.02, 0.05, 0.10)
 
 

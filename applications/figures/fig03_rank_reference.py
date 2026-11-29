@@ -58,7 +58,7 @@ def load() -> dict:
 def main() -> int:
     data = load()
     ps.apply()
-    fig, axes = ps.figure(6.6, 4.3, nrows=2, ncols=2)
+    fig, axes = ps.figure(1.0, 3.9, nrows=2, ncols=2)
     fig.subplots_adjust(wspace=0.28, hspace=0.40)
 
     for row, (key, label) in enumerate(STATISTICS):
@@ -99,19 +99,19 @@ def main() -> int:
             axis.axhline(TOLERANCE, color=ps.TAU_COLOR, linewidth=0.9,
                          linestyle="--")
             axis.text(-0.42, TOLERANCE * 1.08, "5 %", color=ps.TAU_COLOR,
-                      fontsize=ps.BASE_FONT - 1, va="bottom")
+                      fontsize=ps.FS_TICK, va="bottom")
             axis.set_xticks(positions)
             axis.set_xticklabels([str(rank) for rank in ranks])
             axis.set_xlim(-0.5, len(ranks) - 0.5 + (0.32 if block_bands else 0.0))
             axis.set_xlabel("POD rank")
             ps.style_axis(axis, ylabel="relative band error", grid_axis="both")
-            axis.set_title(f"{dataset_label}: {label}", fontsize=ps.TITLE_FONT)
+            axis.set_title(f"{dataset_label}: {label}", fontsize=ps.FS_TITLE)
             if row == 0 and column == 0:
                 # One extra entry: the open circle at the last rank is the
                 # contiguous-block reference, i.e. the other frame set.
                 handles, texts = axis.get_legend_handles_labels()
                 axis.legend(handles, texts, frameon=False,
-                            fontsize=ps.BASE_FONT - 1.5, ncol=2, loc="lower left")
+                            fontsize=ps.FS_LEGEND, ncol=2, loc="lower left")
             ps.panel_label(axis, "abcd"[row * 2 + column], x=-0.30, y=1.02)
 
     ps.save(fig, OUT_DIR, "fig03_rank_reference")

@@ -104,10 +104,10 @@ VCNN_VALIDATION = {"sensor_counts": (10, 30, 50), "sigmas": (0.0, 0.1), "seeds":
 # : Redirects every output below a scratch directory. ``--smoke`` sets it so that : a truncated test run can never overwrite a run that the paper depends on.
 _SCRATCH: Path | None = None
 
-# : MLP protocol of this invocation.  "legacy" writes to the arm trained on
-# : 2026-10-23 without global seeding; "seeded" writes to the reproducible arm.
-# : The root comes from features.training.estimator_runs so that the readers and
-# : the writer cannot disagree about where a run lives.
+# : MLP protocol of this invocation.  "legacy" writes to the arm trained without
+# : global seeding, "seeded" to the reproducible arm.  The root comes from
+# : features.training.estimator_runs, so the readers and the writer cannot
+# : disagree about where a run lives.
 _MLP_PROTOCOL = "seeded"
 
 
@@ -410,7 +410,7 @@ def main() -> int:
                         help="candidate ranks of the Gappy POD validation search "
                              "(default: multiples of four up to 128)")
     parser.add_argument("--protocol", choices=("legacy", "seeded"), default="legacy",
-                        help="which MLP arm to write: legacy (2026-10-23, unseeded) or "
+                        help="which MLP arm to write: legacy (unseeded) or "
                              "seeded (reproducible, own root)")
     args = parser.parse_args()
 

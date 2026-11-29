@@ -92,7 +92,7 @@ def profile(rows: list[dict], task: str) -> tuple[list[float], list[float]] | No
 def main() -> int:
     rows = load_rows()
     ps.apply()
-    fig, axes = ps.figure(6.6, 2.7, nrows=1, ncols=2)
+    fig, axes = ps.figure(1.0, 2.6, nrows=1, ncols=2)
     fig.subplots_adjust(wspace=0.28)
 
     colours = {"lmmse": ps.MODEL_COLORS["Gappy"], "learned": ps.MODEL_COLORS["MLP"],
@@ -103,7 +103,7 @@ def main() -> int:
         sensors, lmmse, learned, ideal = by_budget(rows, task)
         axis.plot(sensors, learned, marker="o", markersize=5.0, zorder=3,
                   color=colours["learned"], linewidth=1.8,
-                  label="trained reconstruction (seeded MLP)")
+                  label="trained reconstruction (MLP)")
         axis.plot(sensors, lmmse, marker="D", markersize=4.4, zorder=4,
                   color=colours["lmmse"], linewidth=1.3, linestyle=(0, (5, 2)),
                   label="LMMSE estimator")
@@ -120,8 +120,10 @@ def main() -> int:
         axis.xaxis.set_minor_locator(plt.NullLocator())
         axis.set_xlabel("sensor count")
         ps.style_axis(axis, ylabel="task MSE / " + r"$s_J^2$", grid_axis="both")
-        axis.set_title(TASK_LABEL[task] + r", $\sigma$ = 0", fontsize=ps.TITLE_FONT)
-        axis.legend(frameon=False, fontsize=ps.BASE_FONT - 2.0, loc="upper right",
+        axis.set_title(TASK_LABEL[task] + r", $\sigma$ = 0", fontsize=ps.FS_TITLE)
+        # 参考截断线横贯整个坐标区，图例必须用不透明底遮住它，否则虚线会穿过图例文字。
+        axis.legend(frameon=True, framealpha=1.0, facecolor="white",
+                    edgecolor="none", fontsize=ps.FS_ANNOT, loc="upper right",
                     handlelength=2.0, borderaxespad=0.15)
         ps.panel_label(axis, "ab"[column], x=-0.26, y=1.02)
 

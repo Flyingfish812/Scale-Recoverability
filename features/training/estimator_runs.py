@@ -21,19 +21,18 @@ ESTIMATOR_ROOTS = {
     "mlp": ROOT / "artifacts" / "pod_model_sweep_nc",
     "vcnn": ROOT / "artifacts" / "vcnn_results",
     "ridge": ROOT / "artifacts" / "ridge_closed_form_sweep_nc",
-    # : Second MLP protocol: identical architecture and hyper-parameters, but the
-    # : global generators are seeded from the training seed, so a run is
-    # : reproducible.  It lives beside the legacy arm until the switch is made
-    # : explicit through ``run_path(..., protocol="seeded")``.
+    # : Seeded MLP protocol: identical architecture and hyper-parameters, with the
+    # : global generators seeded from the training seed, so a run is reproducible.
+    # : It lives beside the unseeded arm, reached by ``protocol="legacy"``.
     "mlp_seeded": ROOT / "artifacts" / "pod_model_sweep_nc_seeded",
 }
 
 # : Protocol names accepted by ``run_path``; "legacy" is the default so no
 # : existing caller changes behaviour.
 PROTOCOLS = {
-    "seeded": "default since 2026-10-25: MLP arm with set_global_seed(training_seed); reproducible",
-    "legacy": "MLP arm trained 2026-10-23 without global seeding (not reproducible); "
-              "kept for forensic comparison only",
+    "seeded": "MLP arm with set_global_seed(training_seed); reproducible",
+    "legacy": "MLP arm trained without global seeding (not reproducible); "
+              "kept for comparison with the runs produced before the switch",
 }
 
 # : Root of the Gappy POD runs of the main sequence. Gappy POD is gappy only in : its sensor count, so it is trained once per configuration.
@@ -57,9 +56,9 @@ def run_path(model: str, sensor_count: int, sigma: float, seed: int,
              protocol: str = "seeded") -> Path | None:
     """Path to the test output of one configuration, or ``None`` if absent.
 
-    The default protocol is the reproducible MLP arm, adopted 2026-10-25.  The
-    legacy arm (2026-10-23, trained without global seeding) is still on disk and
-    is reached by passing ``protocol="legacy"``; it is historical, not current.
+    The default protocol is the reproducible MLP arm.  The unseeded arm is reached
+    by passing ``protocol="legacy"``; it holds the runs produced before the switch
+    and is not reproducible.
     """
     code = noise_code(sigma)
     if model == "mlp":

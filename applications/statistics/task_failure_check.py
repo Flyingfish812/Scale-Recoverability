@@ -115,7 +115,7 @@ def nc_targets(field: np.ndarray) -> dict[str, float]:
 def rdb_targets(field: np.ndarray) -> dict[str, float]:
     """The live task quantities of a dam-break depth field (H, W).
 
-    Only the quantities whose role in ``01_contracts/tasks.yaml`` is live are
+    Only the quantities whose role in ``configs/tasks.yaml`` is live are
     returned. The front radius repeats a constant 72 on every audited frame, and
     the maximum gradient carries a sign flip that a two-pixel smoothing removes
     (claims X-01 and X-03); computing them here would put two withdrawn numbers

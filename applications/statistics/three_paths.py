@@ -19,7 +19,7 @@ not, then completing the physical task does not require completing the field.
 Normalisation
     Every number is R = mean over frames and noise draws of
     (J_estimated - J_reference)^2 / s_J^2, with the single frozen s_J of
-    paper-evidence/01_contracts/s_j.json. Dividing by the standard deviation of the
+    configs/task_scales.json. Dividing by the standard deviation of the
     evaluated frames instead is a different normaliser wearing the same name: it moved
     the reported risk by up to 4.5 % and broke the agreement with
     truncation_truth_vs_pred, whose truth column is the reference field's own risk.
@@ -66,7 +66,7 @@ from applications.statistics.sufficiency_audit import (  # noqa: E402
     LEVELS, nc_quantities, truncated_levels)
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "three_paths_audit.json"
-S_J_FILE = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+S_J_FILE = ROOT / "configs" / "task_scales.json"
 SENSOR_COUNTS = (10, 20, 50)
 NOISE_LEVELS = (0.0, 0.01)
 N_DRAWS = 4
@@ -117,7 +117,7 @@ def main() -> int:
                                  "be explained by better access to data",
             "risk_definition": "R = mean over frames and noise draws of the squared "
                                "task error, in task units squared, divided by the "
-                               "frozen s_J^2 from paper-evidence/01_contracts/"
+                               "frozen s_J^2 from configs/"
                                "s_j.json (nc_seed0). One denominator, fixed before "
                                "any test error was seen",
             "path_*_units": "sqrt(risk_*), i.e. the root mean square of the task "
@@ -206,7 +206,7 @@ def main() -> int:
                     "sensor_count": sensors, "sigma": sigma, "task": name,
                     "retired": name in RETIRED,
                     "s_j": s_j,
-                    "s_j_source": "paper-evidence/01_contracts/s_j.json "
+                    "s_j_source": "configs/task_scales.json "
                                   "(nc_seed0, fitted on the 1201 non-test frames)",
                     "mse_A": mse_a, "mse_B": mse_b, "mse_C_lmmse_field": mse_c,
                     "mse_B_full_learned": mse_b_full,

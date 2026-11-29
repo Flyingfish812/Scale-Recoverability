@@ -30,7 +30,7 @@ Only tasks whose registry role is live enter the artifact. The retired RDB tasks
 rather than forgotten.
 
 Inputs
-    data/{cylinder2d_q1,rdb_h5}.npy, the POD bundles, 01_contracts/tasks.yaml,
+    data/{cylinder2d_q1,rdb_h5}.npy, the POD bundles, configs/tasks.yaml,
     artifacts/statistics/temporal_dependence.json (block length),
     artifacts/statistics/sufficiency_audit.json (cross-check)
 Output
@@ -84,8 +84,8 @@ from luna.core.progress import track  # noqa: E402
 OUTPUT = ROOT / "artifacts" / "statistics" / "task_truncation_curves.json"
 AUDIT = ROOT / "artifacts" / "statistics" / "sufficiency_audit.json"
 TEMPORAL = ROOT / "artifacts" / "statistics" / "temporal_dependence.json"
-TASKS = ROOT / "paper-evidence" / "01_contracts" / "tasks.yaml"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+TASKS = ROOT / "configs" / "tasks.yaml"
+SCALES = ROOT / "configs" / "task_scales.json"
 
 # : The frozen scale belongs to a fit set, so the NC curves have one per training
 # : seed. The curves are drawn over the whole series, which no single seed owns, so
@@ -166,12 +166,12 @@ def frozen_scales(dataset: str, tasks: list[str]) -> tuple[dict[str, float], dic
         spread = {task: [float(payload["nc"][seed][task]["sJ"])
                          for seed in ("nc_seed0", "nc_seed101", "nc_seed202")]
                   for task in tasks}
-        source = (f"01_contracts/s_j.json {NC_SCALE_SEED}: population std over the "
+        source = (f"configs/task_scales.json {NC_SCALE_SEED}: population std over the "
                   f"1201 fit frames, fixed before any test error is seen")
     else:
         scales = {task: float(payload["rdb"]["rdb_seed0"][task]["sJ"]) for task in tasks}
         spread = {task: [float(payload["rdb"]["rdb_seed0"][task]["sJ"])] for task in tasks}
-        source = ("01_contracts/s_j.json rdb_seed0: population std over the 4040 "
+        source = ("configs/task_scales.json rdb_seed0: population std over the 4040 "
                   "train+val frames stored with the checkpoint")
     return scales, {"source": source, "seed_spread": spread}
 

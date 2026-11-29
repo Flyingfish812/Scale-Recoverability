@@ -4,8 +4,8 @@ Each observation pipeline adds Gaussian noise whose standard deviation in field
 units equals the requested sigma, with the same standard deviation for both
 velocity components: the MLP observation dataset, the VCNN observation builder
 and the closed-form Ridge / Gappy test-noise helper. Forward reproductions of
-the stored runs show these are the conventions of the recorded experiments (noise
-audit, 2026-10-10); this test pins them so the pipelines cannot drift apart again.
+the stored runs show these are the conventions of the recorded experiments; this
+test pins them so the pipelines cannot drift apart.
 """
 
 from __future__ import annotations

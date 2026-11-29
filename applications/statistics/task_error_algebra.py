@@ -30,7 +30,7 @@ Inputs
     data/cylinder2d_q1.npy, artifacts/pod_bases/cylinder2d_q1/pod_base_bundle.npz
     artifacts/{pod_model_sweep_nc_seeded,ridge_closed_form_sweep_nc,
     gappy_closed_form_sweep_nc}/... test_raw.npz
-    paper-evidence/01_contracts/s_j.json
+    configs/task_scales.json
 Output
     artifacts/statistics/task_error_algebra.json
 
@@ -62,7 +62,7 @@ from features.training.estimator_runs import load_run  # noqa: E402
 OUTPUT = ROOT / "artifacts" / "statistics" / "task_error_algebra.json"
 DATA = ROOT / "data" / "cylinder2d_q1.npy"
 BUNDLE = ROOT / "artifacts" / "pod_bases" / "cylinder2d_q1" / "pod_base_bundle.npz"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 
 #: The wake windows, in the zero-based half-open form the task functions use.
 WAKE_ROWS = slice(14, 66)

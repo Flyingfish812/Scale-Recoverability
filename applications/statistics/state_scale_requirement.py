@@ -68,7 +68,7 @@ DATA = ROOT / "data" / "cylinder2d_q1.npy"
 #: standard deviation over the 1201 frames complementary to the seed's test set.
 #: Reading it here keeps one s_J definition across the truncation curves, the
 #: task-risk tables and this state-dependence table.
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 
 # : The tasks whose state dependence the manuscript shows. Same live set as the
 # : truncation curves, minus the ones whose stopping level never moves.

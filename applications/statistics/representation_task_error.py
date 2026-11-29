@@ -23,7 +23,7 @@ Inputs
     data/cylinder2d_q1.npy, artifacts/pod_bases/cylinder2d_q1/pod_base_bundle.npz
     artifacts/{pod_model_sweep_nc_seeded,ridge_closed_form_sweep_nc,
     gappy_closed_form_sweep_nc}/... test_raw.npz
-    paper-evidence/01_contracts/s_j.json
+    configs/task_scales.json
 Output
     artifacts/statistics/representation_task_error.json
 
@@ -56,7 +56,7 @@ from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "representation_task_error.json"
 BUNDLE = ROOT / "artifacts" / "pod_bases" / "cylinder2d_q1" / "pod_base_bundle.npz"
-SCALES = ROOT / "paper-evidence" / "01_contracts" / "s_j.json"
+SCALES = ROOT / "configs" / "task_scales.json"
 
 TASKS = ("deficit", "circulation", "momentum_flux", "enstrophy")
 TAU = 0.05
