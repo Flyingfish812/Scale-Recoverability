@@ -1,8 +1,4 @@
-"""
-POD MLP — nonlinear multi-layer perceptron for POD coefficient prediction.
-
-Migrated from models/pod_mlp.py
-"""
+"""POD MLP — nonlinear multi-layer perceptron for POD coefficient prediction."""
 
 from __future__ import annotations
 
@@ -13,10 +9,7 @@ from torch import nn
 
 
 class PODMLP(nn.Module):
-    """Multi-layer perceptron for predicting POD coefficients from sparse spatial observations.
-
-    Maps a flattened observation vector (n_obs * C) through a stack of Linear → ReLU → (Dropout)? layers, then outputs POD coefficients (R).
-    """
+    """Multi-layer perceptron for predicting POD coefficients from sparse spatial observations."""
 
     def __init__(
         self,

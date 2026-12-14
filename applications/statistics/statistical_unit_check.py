@@ -1,30 +1,4 @@
-"""Two statistical checks on the protocol itself; neither retrains anything.
-
-1. Dam-break trajectory identity.
-   The folds divide the snapshot index by 101. That is only meaningful if the index
-   is the *global* frame index of the 5050-frame dataset; if it were a renumbered
-   0..1009 index the same division would produce ten groups instead of fifty. This
-   producer reads the snapshots actually evaluated, derives the ids and asserts the
-   count, and reports the frames each trajectory contributes. The check is stored in
-   the artifact so a future split change cannot pass silently.
-
-2. Wake time correlation.
-   The published AUC uses folds grouped by snapshot, which keeps the copies of one
-   frame together but lets neighbouring frames (a fraction of a shedding period
-   apart) land in different folds. This producer recomputes the same AUC with folds
-   grouped by 62-frame time blocks, the block length the truncation curves already
-   use, and reports both side by side. The uncertainty of the block-fold increment
-   comes from a block bootstrap (resample whole blocks, scores fixed), because a
-   within-block label permutation is not exchangeable: it erases exactly the serial
-   dependence the block split exists to respect, so its null is too narrow. The
-   permutation number is still written out, flagged
-   ``auc_increment_p_value_not_for_inference``, and nothing downstream quotes it.
-   Nothing is re-estimated: the rows are the ones the protocol already builds.
-
-Usage
-    conda run --no-capture-output -n sana python -m \
-        applications.statistics.statistical_unit_check
-"""
+"""Two statistical checks on the protocol itself; neither retrains anything."""
 
 from __future__ import annotations
 
@@ -76,13 +50,7 @@ def trajectory_check(runs: list[dict]) -> dict:
 
 
 def fold_exclusivity(groups: np.ndarray) -> dict:
-    """Every record of one group must land in exactly one fold.
-
-    The fold of a group is `position of group in the sorted unique list, mod 5`, so
-    exclusivity holds by construction. This asserts it on the actual arrays instead
-    of trusting the construction: a group that appears in two folds would mean the
-    grouping key was too fine, and the cross-validation would leak.
-    """
+    """Every record of one group must land in exactly one fold."""
     unique = np.unique(groups)
     fold_of = {group: index % 5 for index, group in enumerate(unique)}
     folds = np.asarray([fold_of[group] for group in groups])
@@ -94,13 +62,7 @@ def fold_exclusivity(groups: np.ndarray) -> dict:
 
 def block_bootstrap_increment(scores: dict, n_draws: int = 500,
                               seed: int = 20260806) -> dict:
-    """Percentile interval of Delta AUC when whole groups are resampled.
-
-    The cross-fitted scores are held fixed and the evaluation set is resampled by
-    group; that isolates the sampling variability of the increment at the level of the
-    independent unit, which is the level the claim is made at. Resampling rows instead
-    would understate the interval whenever neighbouring frames are correlated.
-    """
+    """Percentile interval of Delta AUC when whole groups are resampled."""
     scale_aware = scores["scale_aware"]
     ger_only = scores["ger_only"]
     labels = scores["labels"]
@@ -141,14 +103,6 @@ def summarise(entry: dict, name: str, block_permutation: bool = False) -> dict:
         key: (entry.get("positive_class") or {}).get(key)
         for key in ("n_positive", "positives_per_fold", "usable")}
     if block_permutation:
-        # A permutation test needs exchangeability. Shuffling failure labels across a
-        # time block destroys the serial dependence the block split was built to
-        # respect, so the null is too narrow and the p-value must not be quoted. The
-        # number stays in the artifact for provenance, flagged for what it is.
-        # Note the criterion is the *permutation* unit, not the fold grouping: the
-        # protocol permutation swaps labels inside one snapshot (across arms), which
-        # keeps every frame whole and is exchangeable whatever the fold grouping is,
-        # so a trajectory-grouped fold rule does not by itself invalidate p.
         out["auc_increment_p_value_not_for_inference"] = True
         out["p_value_note"] = (
             "within-block label permutation does not preserve serial dependence; "

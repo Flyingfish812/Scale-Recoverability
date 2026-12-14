@@ -1,8 +1,4 @@
-"""
-Configuration loader — reads JSON/TOML config files and produces typed config objects.
-
-Both file formats are supported; the JSON reader is kept for the configs that were written before the TOML ones.
-"""
+"""Configuration loader — reads JSON/TOML config files and produces typed config objects."""
 
 from __future__ import annotations
 

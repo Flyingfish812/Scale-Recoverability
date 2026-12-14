@@ -1,26 +1,4 @@
-"""Regenerate every figure of the paper.
-
-Each module in this directory draws one figure, or one group of figures, from the
-artifacts written by the statistics layer, and writes a vector PDF into
-``artifacts/figures``. The registry below lists the scripts in the order of the
-paper, main text first and supplementary material after it. ``style.py`` fixes the
-shared publication style and ``records.py`` loads the artifact records.
-
-Drawing and computing are separate on purpose: a figure script reads artifacts and
-draws them, so a layout change costs one rerun and cannot change the data. The
-producers live in ``applications/statistics``; ``--check`` verifies that no figure
-script has grown a compute layer again (it reads a run, imports a wavelet or
-training module, or writes a statistics file).
-
-Publishing the PDFs into the paper tree is a separate, explicit step
-(``applications/figures/publish_figures.py``), so the repository itself never
-contains generated output.
-
-Usage
-    python applications/figures/make_all_figures.py
-    python applications/figures/make_all_figures.py --only fig07_where_the_error_sits.py
-    python applications/figures/make_all_figures.py --check
-"""
+"""Regenerate every figure of the paper."""
 
 from __future__ import annotations
 
@@ -33,15 +11,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPTS = [
     # main text, in figure order
-    "fig01_object.py",
-    "fig02_band_structure.py",
-    "fig03_rank_reference.py",
-    "fig04_physical_case.py",
-    "fig05_three_paths.py",
-    "fig06_field_vs_task.py",
-    "fig07_where_the_error_sits.py",
+    "fig01_workflow.py",
+    "fig02_systems.py",
+    "fig03_scale_structure.py",
+    "fig04_energy_task.py",
+    "fig05_rank_reference.py",
+    "fig06_case_fields.py",
+    "fig07_case_mechanism.py",
+    "fig08_attribution.py",
+    # printed Figures 9 and 10 keep their historical file names
+    "fig10_risk.py",
+    "fig09_field_vs_task.py",
     # supplementary material, in figure order
-    "figS01_analytical_anchor.py",
     "figS02_budget_matrix.py",
     "figS03_sensitivity.py",
 ]

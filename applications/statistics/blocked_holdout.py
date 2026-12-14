@@ -1,21 +1,4 @@
-"""Contiguous-holdout (blocked split) sensitivity of the reconstruction runs.
-
-Each estimator is retrained with contiguous train/validation/test blocks separated
-by a guard gap. The module reports the mean global relative error and mean
-``S_full`` of every model and placement at (M, sigma) = (20, 0), evaluated on the
-inner test block of each window.
-
-Placement 2 degrades far more than placements 0 and 1, and it degrades the two
-deterministic baselines together with the learned estimators. The module therefore
-also evaluates the exact rank-128 POD reconstruction of each held-out window with
-no observation model and no noise: the representation term and the estimation term
-are then separated, and the placement-2 window is additionally rebuilt with the
-basis of the random split.
-
-Output
-------
-artifacts/statistics/blocked_holdout_audit.json
-"""
+"""Contiguous-holdout (blocked split) sensitivity of the reconstruction runs."""
 
 from __future__ import annotations
 
@@ -38,10 +21,7 @@ from features.training.estimator_runs import load_run  # noqa: E402
 
 
 def _load_training_pipeline():
-    """The training pipeline owns the blocked split, so it is the reference.
-
-    Its module name starts with a digit and cannot be imported by name.
-    """
+    """The training pipeline owns the blocked split, so it is the reference."""
     path = ROOT / "applications" / "pipelines" / "03_train_estimators.py"
     spec = importlib.util.spec_from_file_location("_train_estimators", path)
     module = importlib.util.module_from_spec(spec)
@@ -66,9 +46,6 @@ RANK = 128
 REFERENCE_MODEL, REFERENCE_M, REFERENCE_SIGMA, REFERENCE_SEED = "mlp", 20, 0.0, 0
 
 
-# ---------------------------------------------------------------------------
-# estimator table
-# ---------------------------------------------------------------------------
 RUN_PATTERNS = {
     "mlp": "pod_model_sweep_nc/mlp_n{M:04d}/seed*/tests/s0000/test_raw.npz",
     "ridge": "ridge_closed_form_sweep_nc/ridge_n{M:04d}/seed000/tests/s0000/test_raw.npz",
@@ -121,9 +98,6 @@ def estimator_table(sequence_rows: dict[int, np.ndarray]) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# representation audit
-# ---------------------------------------------------------------------------
 def load_bundle(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     with np.load(path) as data:
         mean = np.asarray(data["mean_field"], dtype=np.float64)

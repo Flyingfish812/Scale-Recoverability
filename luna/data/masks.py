@@ -1,8 +1,4 @@
-"""
-Mask generation and manipulation utilities.
-
-Extracted from training/masks.py — pure functions with no training dependency.
-"""
+"""Mask generation and manipulation utilities."""
 
 from __future__ import annotations
 
@@ -132,10 +128,7 @@ def load_mask_csv(
 
 
 def build_nearest_seed_index(mask_hw: np.ndarray) -> np.ndarray:
-    """Build a nearest-neighbor index map for Voronoi interpolation.
-
-    For each pixel, returns the index of the closest observed point.
-    """
+    """Build a nearest-neighbor index map for Voronoi interpolation."""
     mask = np.asarray(mask_hw, dtype=bool)
     coords = np.argwhere(mask)
     if coords.size == 0:

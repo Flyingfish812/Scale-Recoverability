@@ -1,24 +1,4 @@
-"""A one-line progress readout for scripts that repeat the same step many times.
-
-The statistics layer and the evidence tools spend most of their wall clock inside
-loops over configurations, snapshots or files, and a run that prints nothing for
-ten minutes is impossible to tell apart from a run that has hung. This module
-adds the smallest thing that solves it: wrap the loop's iterable in ``track`` and
-one line reports the position, the rate and the remaining time.
-
-The readout is a single line rewritten in place, so a log file ends up with one
-entry per tick rather than a thousand lines. Anything the loop prints itself is
-left untouched; the bar simply redraws on its next tick.
-
-Example
--------
->>> from luna.core.progress import track
->>> for config in track(configs, label="paired comparison"):
-...     evaluate(config)
-
-Callers can keep a log readable by printing the outcome inside the loop, for
-example ``print(f"   {config} -> {value:.3f}")``.
-"""
+"""A one-line progress readout for scripts that repeat the same step many times."""
 
 from __future__ import annotations
 
@@ -86,26 +66,7 @@ def track(
     enabled: bool = True,
     width: int = 24,
 ) -> Iterator:
-    """Yield the items of ``iterable`` while reporting progress on one line.
-
-    Args:
-        iterable: anything with a known length, or a generator plus ``total``.
-        total: item count when ``iterable`` has no ``len``.
-        label: short prefix, e.g. the step that is running.
-        stream: destination, ``sys.stderr`` by default so that a caller's own
-            ``print`` statements on stdout stay clean.
-        min_interval: minimum seconds between redraws; the final tick always
-            draws.
-        enabled: set ``False`` to iterate silently.
-        width: bar width in characters.
-
-    Returns:
-        An iterator over ``iterable`` that draws progress as it goes.
-
-    The bar goes to stderr so a redirected stdout keeps exactly the records the
-    script means to write. When a step takes a single item, ``track`` costs one
-    line and no measurable time.
-    """
+    """Yield the items of ``iterable`` while reporting progress on one line."""
     if not enabled:
         yield from iterable
         return

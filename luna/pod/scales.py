@@ -1,10 +1,4 @@
-"""
-Physical scale estimation for POD spatial modes.
-
-Uses Fourier energy centroid or peak-finding to estimate the characteristic spatial scale (ℓ_x, ℓ_y) of each POD mode.
-
-Migrated from l1_pod/scales.py.
-"""
+"""Physical scale estimation for POD spatial modes."""
 
 from __future__ import annotations
 
@@ -54,10 +48,7 @@ def scale_from_energy_centroid_1d(
     demean: bool = True,
     scale_definition: str = "half_period",
 ) -> float:
-    """Estimate scale from the energy-weighted centroid of the 1D FFT spectrum.
-
-    ℓ = 2π / k̄  (× period_factor), where k̄ = Σ(k·E) / Σ(E).
-    """
+    """Estimate scale from the energy-weighted centroid of the 1D FFT spectrum."""
     sig = np.asarray(signal, dtype=np.float64)
     if demean:
         sig = sig - np.mean(sig)
@@ -113,14 +104,7 @@ def estimate_mode_scales(
     method: str = "energy_centroid",
     scale_definition: str = "half_period",
 ) -> dict[str, float]:
-    """Estimate characteristic spatial scales (ℓ_x, ℓ_y) for a 2D POD mode.
-
-    Args:
-        mode_hw: (H, W) POD spatial mode. dx, dy: Grid spacing. method: 'energy_centroid' or 'peak'. scale_definition: 'half_period' or 'full_period'.
-
-    Returns:
-        Dict with ell_x_med, ell_y_med, ell_min, ell_geo, etc.
-    """
+    """Estimate characteristic spatial scales (ℓ_x, ℓ_y) for a 2D POD mode."""
     m = str(method).strip().lower()
     if m in ("peak", "argmax", "a_peak"):
         scale_fn = scale_from_peak_1d
@@ -157,14 +141,7 @@ def reduce_mode_channels(
     q_modes_rhwc: np.ndarray,
     reduce_mode: str = "l2",
 ) -> np.ndarray:
-    """Reduce multi-channel POD modes to a single channel.
-
-    Args:
-        q_modes_rhwc: (R, H, W, C) array of spatial modes. reduce_mode: 'l2' (L2 norm), 'sum', 'u' (channel 0), 'v' (channel 1).
-
-    Returns:
-        (R, H, W) array.
-    """
+    """Reduce multi-channel POD modes to a single channel."""
     q = np.asarray(q_modes_rhwc, dtype=np.float64)
     mode = str(reduce_mode).strip().lower()
     if mode == "l2":
@@ -188,14 +165,7 @@ def build_scale_table(
     method: str = "energy_centroid",
     scale_definition: str = "half_period",
 ) -> list[dict[str, Any]]:
-    """Build a per-mode physical scale table.
-
-    Args:
-        q_modes_rhw: (R, H, W) or (R, H, W, C) spatial modes. dx, dy: Grid spacing. method: Scale estimation method. scale_definition: Period factor.
-
-    Returns:
-        List of per-mode dicts with scale statistics.
-    """
+    """Build a per-mode physical scale table."""
     q_modes = np.asarray(q_modes_rhw, dtype=np.float32)
     if q_modes.ndim == 4:
         q_modes = reduce_mode_channels(q_modes)

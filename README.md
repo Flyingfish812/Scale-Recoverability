@@ -2,7 +2,7 @@
 
 **How much spatial-scale information can be recovered from sparse sensor observations of a physical field?**
 
-This repository hosts the code that accompanies the paper *Multiscale recoverability in sparse-sensor flow reconstruction* . It provides (i) the core evaluation metrics, (ii) the reconstruction methods compared in the paper, and (iii) a one-command pipeline that regenerates the paper's statistics and figures.
+This repository hosts the code that accompanies the paper *Scale recovery and physical task fidelity in flow-field reconstruction from sparse observations*. It provides (i) the core evaluation metrics, (ii) the reconstruction methods compared in the paper, and (iii) a one-command pipeline that regenerates the paper's statistics and figures.
 
 `TRACEABILITY.md` maps every figure, table and statistic of the paper to the module that produces it; the docstring of each script states what it computes, which artifacts it reads and how to run it.
 
@@ -18,26 +18,25 @@ Given a target field and a reconstruction obtained from sparse sensor observatio
 | `GER` | relative error of the full two-component state; used for the model-level comparisons |
 | per-band errors | relative error of each wavelet band (`A4`, `W4`, …, `W1` for a level-4 DWT) on the streamwise component |
 | `S_full` | number of consecutive bands recovered from the coarsest one, each below the tolerance τ |
-| `S_coh` | the same count applied to the POD-dominant band error, where every band is projected onto a band-specific POD basis fitted to the same field |
 
-Both counts are evaluated on the streamwise velocity; the two-component state enters the model-level `GER` and the estimators.
+The count is evaluated on the streamwise velocity; the two-component state enters the model-level `GER` and the estimators.
 
 The reconstruction methods evaluated in the paper:
 
-- **POD-Ridge / POD-MLP** — sensor observations are mapped (linear / MLP) to rank-`r` POD coefficients;
-- **VCNN** — a convolutional network operating directly on the sparse observation grid;
-- **Gappy POD** — POD with gappy data reconstruction (rank selected on validation data and capped by the number of scalar observations, i.e. twice the number of sensor locations; the location cap is retained as a sensitivity);
-- **rank-`r` POD truncation** — reference baselines.
+- **ridge regression / MLP** — sensor observations are mapped (affine / MLP) to rank-`r` POD coefficients;
+- **gappy POD** — POD with gappy data reconstruction (rank selected on validation data and capped by the number of scalar observations, i.e. twice the number of sensor locations);
+- **rank-`r` POD projection** — the reference for what the reduced space can represent.
+
+The library also carries a convolutional field-to-field baseline (`luna/models/vcnn.py`) with its training sweep; the paper's main results use the three methods above.
 
 ## Repository layout
 
 ```
 luna/                            core library (no script dependencies)
-  wavelet/                       DWT decomposition, bands, scale-count metrics (GER, S_full, S_coh)
+  wavelet/                       DWT decomposition, bands, scale-count metrics (GER, S_full)
   pod/                           POD decomposition, truncation reference, band-POD
-  models/                        POD-Ridge, POD-MLP, VCNN
+  models/                        ridge regression, MLP, gappy POD, CNN baseline
   data/                          I/O + dataset registry + mask loading
-  benchmarks/                    analytical multiscale wake benchmark
 features/                        domain library
   sensors/                       sensor masks and the observations built from them
   training/                      training and evaluation of the estimators
@@ -57,17 +56,16 @@ Makefile                         one-click entry points
 
 Every statistic lives in `artifacts/statistics/` and is written by one module in `applications/statistics/`; every figure lives in `artifacts/figures/` and is drawn by one module in `applications/figures/`. `TRACEABILITY.md` maps each figure, table and statistic of the paper to those modules.
 
-The figure scripts are named after the figure they draw — `fig01_`–`fig07_` for the main text and `figS01_`–`figS03_` for the supplement — and `make_all_figures.py` runs them in paper order. `TRACEABILITY.md` lists, for each script, the statistics artifacts it reads.
+The figure scripts are named after the figure they draw — `fig01_`–`fig10_` for the main text and `figS02_`–`figS03_` for the supplement — and `make_all_figures.py` runs them in paper order. `TRACEABILITY.md` lists, for each script, the statistics artifacts it reads.
 
 ## Datasets
 
-The experiments use three public field datasets. The raw sources are listed below; the exact arrays used by the experiments are derived from them (see `scripts/download_data.sh` for layout requirements and processing notes).
+The experiments use two public field datasets. The raw sources are listed below; the exact arrays used by the experiments are derived from them (see `scripts/download_data.sh` for layout requirements and processing notes).
 
 | Short name | Field | Raw public source |
 |---|---|---|
 | **NC** | 2-D unsteady cylinder wake (Re = 160, von Kármán vortex street) | ETH Zürich CGL *2D Unsteady Cylinder Flow* — Gerris simulation; cite Günther, Gross & Theisel, *Generic Objective Vortices for Flow Visualization*, ACM TOG / SIGGRAPH 2017 ([data page](https://cgl.ethz.ch/research/visualization/data.php)) |
 | **RDB** | 2-D shallow-water **radial dam break** (128×128) | PDEBench, *PDEBench Datasets* on DaRUS — DOI [10.18419/DARUS-2986](https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi%3A10.18419%2Fdarus-2986) (`2D/shallow-water/2D_rdb_NA_NA.h5`) |
-| **SST** | weekly sea-surface temperature (NOAA OISST, 180×360) | NOAA OISST field; packaged `.mat` file from *The Senseiver Dataset*, Zenodo — DOI [10.5281/zenodo.8290040](https://zenodo.org/records/8290040) |
 
 From these sources you build everything the experiments use — the cropped and normalised snapshot arrays, the sensor masks, the POD bases and the trained models — into git-ignored directories (`data/`, `masks*/`, `artifacts/`). Each step is one command, and *Reproducing the paper* below walks through them in order.
 
@@ -85,15 +83,7 @@ Core dependencies: `numpy`, `scipy`, `matplotlib`, `PyWavelets`,
 
 ## Quick start
 
-The **analytical benchmark** validates the metrics on a synthetic, NC-inspired multiscale wake field whose ground-truth scale content is strictly known. It is fully self-contained and is the recommended starting point:
-
-```bash
-make demo            # runs applications.statistics.analytical_benchmark
-```
-
-This writes `artifacts/statistics/analytical_benchmark.json` and prints the six benchmark cases together with the scale count the construction prescribes.
-
-Run the unit tests (metric identities, DWT orthogonality, S_full / S_coh consistency, three-layer error decomposition, ridge closed form, gappy rank behaviour):
+Run the unit tests (metric identities, DWT orthogonality, scale-count consistency, error decomposition, ridge closed form, gappy rank behaviour):
 
 ```bash
 make test            # pytest tests/unit
@@ -111,7 +101,7 @@ make reproduce       # = scripts/reproduce_all.sh
 
 Prerequisites, in order:
 
-1. **Raw data** — fetch and prepare the three dataset arrays into `data/` (see `scripts/download_data.sh`).
+1. **Raw data** — fetch and prepare the two dataset arrays into `data/` (see `scripts/download_data.sh`).
 2. **POD bases** — the truncation basis every estimator is expressed in is rebuilt from the raw arrays by `02`.
 3. **Sensor masks** — the nested sensor sequences are drawn from their seeds by `features/sensors/incremental_masks.py` into `masks2/` and `masks_families/`; you may run the script to build your masks locally. `features/sensors/mask_registry.py` lists the seeds of the families the paper uses, for example:
 
@@ -121,7 +111,7 @@ Prerequisites, in order:
    ```
 
    The flag drops candidate points inside the cylinder section, where the field is identically zero; every family used in the paper places no sensor there.
-4. **Trained models** — the learned estimators (POD-Ridge, POD-MLP, VCNN) are produced by the training code under `features/training/` and stored under `artifacts/`. Because training all configurations is compute-intensive, the paper's published numbers were generated from these artifacts; the pipeline re-runs every analysis step on whatever artifacts are present.
+4. **Trained models** — the learned estimators (ridge regression, MLP) are produced by the training code under `features/training/` and stored under `artifacts/`. Because training all configurations is compute-intensive, the paper's published numbers were generated from these artifacts; the pipeline re-runs every analysis step on whatever artifacts are present.
 5. **Run the pipeline** — the entry points are numbered in the order they have to run:
 
    ```bash

@@ -1,10 +1,4 @@
-"""Sample-level error metrics used throughout the paper.
-
-Definitions follow the conventions of the main text: the global error (GER) is computed over both channels, while the wavelet-band errors, the recoverability counts S_full/S_coh and the vorticity/gradient diagnostics use the streamwise
-vorticity channel only.
-
-The wavelet decomposition is db2 with periodic boundary handling at level 4, so the five bands are A4, W4, W3, W2 and W1.
-"""
+"""Sample-level error metrics used throughout the paper."""
 
 from __future__ import annotations
 
@@ -48,12 +42,7 @@ def gradient_rmse(target: np.ndarray, pred: np.ndarray) -> float:
 
 
 def band_errors(target_2d: np.ndarray, pred_2d: np.ndarray, tau: float = 0.05) -> dict:
-    """Per-band relative errors, ``S_full`` and the band count below ``tau``.
-
-    ``S_full`` is the quantity defined by the paper: the number of consecutive bands, counted from the coarsest, whose own relative error is at or below ``tau`` (the count stops at the first failed band). It is computed by the authoritative implementation in :mod:`luna.wavelet.metrics`.
-
-    ``n_bands_below_tau`` is a *different* diagnostic: the total number of bands below ``tau``, regardless of order. A reconstruction that fails W3 but passes W2 and W1 has a larger ``n_bands_below_tau`` than ``S_full``, so the two must not be reported under the same name.
-    """
+    """Per-band relative errors, ``S_full`` and the band count below ``tau``."""
     coeffs_pred = pywt.wavedec2(pred_2d, WAVELET, level=LEVEL, mode="periodization")
     coeffs_target = pywt.wavedec2(target_2d, WAVELET, level=LEVEL, mode="periodization")
 
@@ -86,10 +75,7 @@ def compute_sample_metrics(
     sample_idx: int,
     tau: float = 0.05,
 ) -> dict:
-    """All sample-level metrics for one snapshot of a batch.
-
-    Returns ``GER`` over both channels, ``GER_u`` on the streamwise channel, ``S_full`` (number of bands with a relative error below ``tau``), the five per-band errors, and the vorticity and gradient RMSE on the streamwise channel.
-    """
+    """All sample-level metrics for one snapshot of a batch."""
     o = output_nchw[sample_idx].ravel()
     t = target_nchw[sample_idx].ravel()
     ger = float(np.linalg.norm(o - t) / (np.linalg.norm(t) + EPS))

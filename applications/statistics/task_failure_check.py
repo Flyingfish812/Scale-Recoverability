@@ -1,39 +1,4 @@
-"""Is there a task-level failure that the global error cannot see?
-
-The audit asks one question per dataset: among reconstructions whose global error
-already satisfies a stated tolerance, is there a non-negligible share that still
-fails a physical task badly enough to matter? If that share is near zero, a
-scale-resolved diagnostic has nothing to explain on this data, however elegant it
-is. If it is large, the second question follows immediately: does the five-band
-error vector identify the failures better than the global error alone?
-
-The physics targets are fixed before any correlation is computed, one per task the
-dataset actually supports:
-
-    nc    circulation around a fixed wake box, momentum deficit across a wake
-          station, enstrophy in the box, and the transverse vortex-core position
-    rdb   water volume, front sharpness (max |grad h|), gradient-weighted front
-          radius
-
-Nothing here trains a model. The predictors and the acceptance rule are the ones
-the paper already uses; the targets never enter their construction.
-
-Decision statistics
-    failure rate at a coverage q     accept the q fraction with the smallest
-                                     score; report how many of them fail the task
-    P(fail | GER <= eps_q)           the advisor's false-acceptance probability
-    AUC within the accepted set      can a scale-aware score rank the failures
-                                     better than the global error alone, scored
-                                     out of fold with folds grouped by arm
-
-Inputs
-    the estimator runs already on disk (nc main sweep, rdb pod_model_sweep_h5)
-Output
-    artifacts/statistics/task_failure_audit.json
-
-Usage
-    python -m applications.statistics.task_failure_check --datasets nc rdb --jobs 20
-"""
+"""Is there a task-level failure that the global error cannot see?"""
 
 from __future__ import annotations
 
@@ -67,7 +32,7 @@ from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 OUTPUT = ROOT / "artifacts" / "statistics" / "task_failure_audit.json"
 RDB_ROOT = ROOT / "artifacts" / "pod_model_sweep_h5"
 
-NC_MODELS = ("mlp", "vcnn", "ridge", "gappy")
+NC_MODELS = ("mlp", "ridge", "gappy")
 NC_SENSORS = (10, 20, 50)
 NC_SIGMAS = (0.0, 0.01, 0.1)
 RDB_SENSORS = (10, 15, 20, 30, 50)
@@ -93,12 +58,7 @@ NC_BLOCK_FRAMES = 62
 
 
 def nc_targets(field: np.ndarray) -> dict[str, float]:
-    """Three task quantities of a cylinder-wake velocity field (2, H, W).
-
-    The valid region holds a narrow wake band, so every functional is taken on
-    that band rather than on a rectangle spanning the freestream: a symmetric box
-    around the centreline cancels the two vortex rows and measures nothing.
-    """
+    """Three task quantities of a cylinder-wake velocity field (2, H, W)."""
     u, v = field[0], field[1]
     rows, columns = NC_BOX
     upper_rows, upper_columns = NC_UPPER
@@ -113,14 +73,7 @@ def nc_targets(field: np.ndarray) -> dict[str, float]:
 
 
 def rdb_targets(field: np.ndarray) -> dict[str, float]:
-    """The live task quantities of a dam-break depth field (H, W).
-
-    Only the quantities whose role in ``configs/tasks.yaml`` is live are
-    returned. The front radius repeats a constant 72 on every audited frame, and
-    the maximum gradient carries a sign flip that a two-pixel smoothing removes
-    (claims X-01 and X-03); computing them here would put two withdrawn numbers
-    back into the artifact the paper reads.
-    """
+    """The live task quantities of a dam-break depth field (H, W)."""
     rows, columns = RDB_INTERIOR
     interior = field[rows, columns]
     return {"volume": float(np.sum(interior))}
@@ -163,9 +116,6 @@ def describe_run(spec: tuple) -> dict | None:
         scalar = lambda array: array[0]
 
     rows = []
-    # The frame each row belongs to, so that folds can be grouped by snapshot rather
-    # than by arm: the same physical frame appears under many arms, and treating
-    # those copies as independent samples leaks the frame across folds.
     with np.load(Path(path) if dataset != "nc" else Path(path), allow_pickle=True) as bundle:
         indices = np.asarray(bundle["test_indices"])
     for i in range(0, target.shape[0], stride):
@@ -263,13 +213,7 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
                   dataset: str = "nc", group_rule: str = "unit",
                   block_length: int = NC_BLOCK_FRAMES,
                   return_scores: bool = False) -> dict:
-    """False-acceptance rate on a grid of (GER threshold, task tolerance).
-
-    ``thresholds`` are absolute GER acceptance levels, because a percentile of the
-    pooled sample has no engineering meaning: it depends on how many bad arms were
-    run. ``tolerances`` are relative task tolerances normalised by the RMS of the
-    reference target, so they read as "5% of the natural variability of the task".
-    """
+    """False-acceptance rate on a grid of (GER threshold, task tolerance)."""
     ger = table["ger"]
     bands = table["bands"]
     relative = table["relative"][name]
@@ -302,13 +246,6 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
 
             from sklearn.linear_model import LogisticRegression
 
-            # Folds follow the physical frame, not the model arm (Q-01i). Every copy
-            # of one frame is in exactly one fold, so a fold cannot be validated on a
-            # frame its training part already saw under a different estimator.
-            # Folds must follow an independent sampling unit. In the wake the frame is
-            # that unit; in the dam break the frames of one trajectory are not
-            # independent, so the trajectory is. Grouping by frame there would let the
-            # same trajectory appear in train and test and leak.
             groups = table["snapshot"][inside]
             if dataset == "rdb":
                 groups = groups // RDB_FRAMES_PER_TRAJECTORY
@@ -325,10 +262,6 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
             entry["fold_scheme"] = "grouped by " + entry["grouping"]
             entry["n_folds"] = 5
             entry["n_groups"] = int(unique_groups.size)
-            # The manifest itself is frozen as a digest: the assignment is a
-            # deterministic function of the sorted snapshot ids, so a hash of the
-            # (snapshot, fold) pairs is enough to reproduce it and small enough to
-            # live in the artifact.
             manifest = "\n".join(f"{int(group)}\t{fold_of[group]}"
                                  for group in sorted(fold_of))
             entry["fold_rule"] = "sorted unique snapshot ids, fold = position modulo 5"
@@ -338,9 +271,6 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
             positives = int(local_failures.sum())
             per_fold = [int(local_failures[folds == fold].sum()) for fold in range(5)]
             per_fold_total = [int((folds == fold).sum()) for fold in range(5)]
-            # A count of positives says nothing about how many independent units
-            # carry them: one long trajectory can supply a whole class. Report the
-            # spread over groups next to the count.
             group_ids, group_counts = np.unique(groups[local_failures == 1],
                                                 return_counts=True)
             entry["positive_class"] = {
@@ -372,9 +302,6 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
                     scores[test] = model.predict_proba(features[test])[:, 1]
                 return scores
 
-            # Same model class and capacity, only the global error as input: this
-            # isolates what the five band features add from what a nonlinear
-            # re-encoding of the global error alone would already provide.
             ger_only_scores = cross_fitted(np.log(np.maximum(local_ger, 1e-12))[:, None])
             valid_ger = np.isfinite(ger_only_scores)
             if valid_ger.sum() > 50 and np.unique(local_failures[valid_ger]).size > 1:
@@ -397,18 +324,12 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
                     local_failures[valid][order_ger].mean())
                 entry["failure_keeping_half_by_scale"] = float(
                     local_failures[valid][order_scale].mean())
-                # A null for the increment: permute the failure labels *within* each
-                # snapshot, which keeps every frame's own failure count and destroys
-                # only the link between the features and the label.
                 both = valid & valid_ger
                 if both.sum() > 50 and np.unique(local_failures[both]).size > 1:
                     entry.update(permutation_null(
                         groups[both], local_failures[both],
                         scores[both], ger_only_scores[both]))
                 if return_scores:
-                    # Kept out of the artifact by the callers that do not ask for it;
-                    # a bootstrap of the increment needs the cross-fitted scores and
-                    # the group of each row.
                     out["scores"] = {"scale_aware": scores, "ger_only": ger_only_scores,
                                      "labels": local_failures, "groups": groups}
             out["groove"].append(entry)
@@ -418,13 +339,7 @@ def risk_coverage(table: dict, name: str, tolerances, thresholds,
 def permutation_null(groups: np.ndarray, labels: np.ndarray,
                      scores_scale: np.ndarray, scores_ger: np.ndarray,
                      n_draws: int = 200, seed: int = 20260806) -> dict:
-    """Within-snapshot permutation null for the two AUCs and their difference.
-
-    Permuting the labels inside a snapshot keeps each frame's own count of failed
-    arms and destroys only the pairing between a feature vector and its label, which
-    is the hypothesis the increment is claiming against: that the five band errors
-    rank the failures better than a re-encoding of the global error alone.
-    """
+    """Within-snapshot permutation null for the two AUCs and their difference."""
     rng = np.random.RandomState(seed)
     order = np.argsort(groups, kind="stable")
     ordered = groups[order]
@@ -463,13 +378,7 @@ def permutation_null(groups: np.ndarray, labels: np.ndarray,
 
 
 def mechanism(table: dict, name: str, threshold: float) -> dict:
-    """Why a spectral-shape descriptor should help at all, measured directly.
-
-    Within a fixed global-error band, does a reconstruction whose error leans to
-    the coarse bands damage a smooth functional more than one whose error leans to
-    the fine bands? Coarseness is the mean log error over A4/W4/W3 minus the mean
-    over W2/W1, so a positive partial correlation means the former.
-    """
+    """Why a spectral-shape descriptor should help at all, measured directly."""
     accepted = table["ger"] <= threshold
     if accepted.sum() < 100:
         return {"note": "too few accepted reconstructions"}

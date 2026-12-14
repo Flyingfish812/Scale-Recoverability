@@ -1,42 +1,4 @@
-"""What the task operators do to a reconstruction error, written exactly.
-
-The scale analyses describe *where* an error sits. They do not say how that
-error becomes a task error. Three of the six tasks have an exact, checkable
-answer, and this producer writes it down and verifies it on real records:
-
-    circulation      sum of a centered-difference curl over a rectangle
-                     == a boundary flux of the two velocity components
-    flux integral    dJ = sum over the station of [(1 - 2u) e_u - e_u^2]
-    enstrophy        dJ = 2 <omega, domega> + ||domega||^2
-
-The first identity is the one that matters for interpretation. The manuscript
-explains the four-band requirement of the circulation task as "vorticity comes
-from velocity gradients, so the task is sensitive to fine scales". That is true
-of the enstrophy task, where omega is squared in place, but it is incomplete for
-circulation: with centered differences the interior terms cancel in pairs and
-only the values one cell outside each edge of the integration rectangle survive.
-The scale requirement of that task is therefore about the velocity field *near
-the four edges*, and the fine bands enter because those edge values contain fine
-structure - not because a derivative amplifies whatever happens inside.
-
-The same pass reports how much of each task is touched by the solid body, which
-sits inside both wake windows: rows 36-43, columns 36-44 of the 80x160 crop.
-`datasets.yaml` records that the stored field keeps its solver values inside the
-body, so the enstrophy window sums omega^2 over cells where the velocity is zero
-by construction and the curl is whatever the boundary layer of the interpolation
-produces. The share is reported rather than argued about.
-
-Inputs
-    data/cylinder2d_q1.npy, artifacts/pod_bases/cylinder2d_q1/pod_base_bundle.npz
-    artifacts/{pod_model_sweep_nc_seeded,ridge_closed_form_sweep_nc,
-    gappy_closed_form_sweep_nc}/... test_raw.npz
-    configs/task_scales.json
-Output
-    artifacts/statistics/task_error_algebra.json
-
-Usage
-    python -m applications.statistics.task_error_algebra
-"""
+"""What the task operators do to a reconstruction error, written exactly."""
 
 from __future__ import annotations
 
@@ -96,19 +58,7 @@ def circulation_direct(field: np.ndarray) -> float:
 
 
 def circulation_boundary_terms(field: np.ndarray) -> dict[str, float]:
-    """The four edge sums that the interior differences telescope onto.
-
-    For a sum over rows ``c..d`` and columns ``a..b`` of the centered-difference
-    curl,
-
-        sum D_x v = (1/2) [v(b+1) + v(b) - v(a) - v(a-1)]   per row
-        sum D_y u = (1/2) [u(d+1) + u(d) - u(c) - u(c-1)]   per column
-
-    so the task value is ``right - left - bottom + top`` with the four sums
-    returned here. Every interior cell of the rectangle drops out: its curl
-    arrives twice, once from the cell to its left and once from the cell to its
-    right, with opposite signs.
-    """
+    """The four edge sums that the interior differences telescope onto."""
     u = field[:, :, 0]
     v = field[:, :, 1]
     rows = np.arange(CIRC_ROWS.start, CIRC_ROWS.stop)
@@ -126,11 +76,7 @@ def circulation_boundary_terms(field: np.ndarray) -> dict[str, float]:
 
 
 def body_mask(sequence) -> np.ndarray:
-    """Cells the solver left at rest, taken from the first snapshot.
-
-    The cylinder is the only place where both velocity components are exactly
-    zero, so this needs no geometry file.
-    """
+    """Cells the solver left at rest, taken from the first snapshot."""
     field = np.asarray(sequence[0], dtype=np.float64)
     return (np.abs(field[:, :, 0]) < 1e-6) & (np.abs(field[:, :, 1]) < 1e-6)
 
@@ -164,9 +110,6 @@ def identity_check(sequence, mask: np.ndarray) -> dict:
                      "boundary": terms["identity"],
                      "abs_error": abs(direct - terms["identity"])})
     max_error = max(row["abs_error"] for row in rows)
-    # A constant streamwise field carries no curl: both forms must vanish. The
-    # wrong sign on u(x,13) would return -139 * 0.5 * 2 = -139 here, so this
-    # case separates a sign slip from a rounding difference.
     constant = np.zeros((80, 160, 2), dtype=np.float64)
     constant[:, :, 0] = 1.0
     sanity = {"direct": circulation_direct(constant),
@@ -235,21 +178,7 @@ def solid_share(sequence, mask: np.ndarray, halo: np.ndarray) -> dict:
 
 
 def nonlinear_expansions(target: np.ndarray, recon: np.ndarray) -> dict:
-    """Exact two-term expansions of the flux and enstrophy task errors.
-
-    Flux integral, ``J = sum u (1 - u)`` over the station::
-
-        dJ = sum_station [ (1 - 2 u) e_u - e_u^2 ]
-
-    so a signed, reference-weighted term and a non-positive quadratic term.
-
-    Enstrophy, ``J = sum_Omega omega^2``::
-
-        dJ = 2 <omega, d_omega>_Omega + ||d_omega||^2_Omega
-
-    so a term that follows the sign of the reference vorticity and a non-negative
-    error-energy term.
-    """
+    """Exact two-term expansions of the flux and enstrophy task errors."""
     u = target[:, :, 0]
     uh = recon[:, :, 0]
     e = uh - u

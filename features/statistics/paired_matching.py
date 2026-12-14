@@ -1,9 +1,4 @@
-"""Matching and paired statistics for the equal-error comparison.
-
-The main text compares reconstructions that have the same global error but a different number of recovered scales. Those comparison units are built here: two snapshots of one configuration are matched when their global errors agree to within a tolerance while their scale counts differ by at least a given gap, and the resulting pairs are summarised with paired tests and a cluster bootstrap that respects the temporal ordering of the snapshots.
-
-The matching is first-fit and one-to-one, so the result is deterministic and does not depend on the order in which equally valid partners appear.
-"""
+"""Matching and paired statistics for the equal-error comparison."""
 
 from __future__ import annotations
 
@@ -13,16 +8,7 @@ EPS = 1e-12
 
 
 def find_internal_pairs(ger_list, sfull_list, tol=0.01, min_gap=2):
-    """
-    Find one-to-one matched pairs within a single configuration. First-fit scanning, so the result is deterministic.
-
-    Conditions:
-      - |GER_i - GER_j| / max(GER_i, GER_j) <= tol
-      - |S_full_i - S_full_j| >= min_gap
-      - One-to-one, no reuse (first-fit: for each i, take first valid j)
-
-    Returns list of dicts.
-    """
+    """Find one-to-one matched pairs within a single configuration."""
     B = len(ger_list)
     ger = np.array(ger_list)
     sfull = np.array(sfull_list)
@@ -66,16 +52,9 @@ def find_internal_pairs(ger_list, sfull_list, tol=0.01, min_gap=2):
     return pairs
 
 
-# ══════════════════════════════════════════════════════════════════
-# Statistical analysis
-# ══════════════════════════════════════════════════════════════════
 
 def compute_paired_stats(all_pairs_data):
-    """
-    Compute paired statistics for the matched pairs.
-
-    all_pairs_data: list of dicts, each with fields for both members. Returns dict with n_pairs, per-metric tests.
-    """
+    """Compute paired statistics for the matched pairs."""
     w1_low, w1_high = [], []
     vort_low, vort_high = [], []
     grad_low, grad_high = [], []
@@ -135,11 +114,7 @@ def compute_paired_stats(all_pairs_data):
 
 
 def compute_cluster_bootstrap_ci(all_pairs_data, n_bootstrap=10000, ci_level=0.95):
-    """
-    Snapshot-cluster bootstrap CI for paired differences.
-
-    Pairs are independently resampled with replacement.
-    """
+    """Snapshot-cluster bootstrap CI for paired differences."""
     n_pairs = len(all_pairs_data)
     w1_diffs = np.array([p["metrics_high"]["E_W1"] - p["metrics_low"]["E_W1"]
                          for p in all_pairs_data])

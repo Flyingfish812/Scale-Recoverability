@@ -1,29 +1,4 @@
-"""Band energy distribution of the reference fields: how much of the field sits where.
-
-For every snapshot of a dataset the field is split into its five bands and each
-band's share of that snapshot's energy is recorded,
-
-    omega_b = ||P_b u||^2 / ||u||^2,
-
-then summarised across snapshots. This is the number that says whether a scale
-axis is even worth reporting: if the coarsest band holds 97 percent of the energy,
-then a representation can look excellent while carrying none of the motion the
-tasks are defined on.
-
-The cumulative form is what a scale requirement is compared against, so both are
-written: the per-band share (which sums to one over the five bands) and the
-cumulative share of the first k bands (which is non-decreasing and ends at one).
-Both invariants are asserted here rather than left to a reader.
-
-Inputs
-    data/{cylinder2d_q1,rdb_h5}.npy, via the frame specification in
-    applications.statistics.sufficiency_audit.DATASETS
-Output
-    artifacts/statistics/band_energy_quantiles.json
-
-Usage
-    python -m applications.statistics.band_energy_quantiles
-"""
+"""Band energy distribution of the reference fields: how much of the field sits where."""
 
 from __future__ import annotations
 
@@ -80,11 +55,18 @@ def dataset_bands(dataset: str, spec: dict) -> dict:
     indices = list(range(0, fields.shape[0], stride))
 
     per_band = np.empty((len(indices), len(BANDS)), dtype=np.float64)
+    fluct_band = np.empty_like(per_band)
+    mean_field = np.mean([np.asarray(fields[index], dtype=np.float64)
+                          for index in indices], axis=0)
     for position, index in enumerate(track(indices, label=f"{dataset} frames")):
         field = np.asarray(fields[index], dtype=np.float64)
         _, energies = cumulative_bands(field)
         total = float(energies.sum())
         per_band[position] = energies / total if total > 0 else np.nan
+        _, fluct_energies = cumulative_bands(field - mean_field)
+        fluct_total = float(fluct_energies.sum())
+        fluct_band[position] = (fluct_energies / fluct_total
+                                if fluct_total > 0 else np.nan)
 
     cumulative = cumulative_energy_fraction(per_band)
 
@@ -95,11 +77,19 @@ def dataset_bands(dataset: str, spec: dict) -> dict:
     monotone = bool(np.all(np.diff(cumulative, axis=1) >= -1e-12))
     ends_at_one = bool(np.allclose(cumulative[:, -1], 1.0, atol=1e-9))
 
+    fluct_rows = fluct_band.sum(axis=1)
     return {
         "n_snapshots": int(len(indices)),
+        "fluctuation_invariants": {
+            "per_snapshot_shares_sum_to_one": bool(
+                np.allclose(fluct_rows, 1.0, atol=1e-9)),
+            "worst_row_sum_deviation": float(np.max(np.abs(fluct_rows - 1.0))),
+        },
         "stride": stride,
         "bands": list(BANDS),
         "per_band": {band: summarise(per_band[:, k]) for k, band in enumerate(BANDS)},
+        "fluctuation_per_band": {band: summarise(fluct_band[:, k])
+                                 for k, band in enumerate(BANDS)},
         "cumulative": {f"first_{k + 1}_bands": summarise(cumulative[:, k])
                        for k in range(len(BANDS))},
         "invariants": {

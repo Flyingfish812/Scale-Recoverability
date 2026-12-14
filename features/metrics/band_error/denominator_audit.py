@@ -1,20 +1,4 @@
-"""
-Band-error metrics — denominator stability audit.
-
-Background: the per-band error of the paper is computed in the *coefficient* domain of a 2D DWT (db2, level 4, periodization):
-
-    E(A4) = ||a4_p - a4_t|| / (||a4_t|| + EPS)
-    E(Wi) = sqrt(sum_hvd ||dp - dt||^2) / (sqrt(sum_hvd ||dt||^2) + EPS)
-
-The denominators ||a4_t|| and sqrt(sum ||dt||^2) are the band-wise L2 norms of the target field u. If a band norm is near zero, the relative band error is unstable / can be amplified. This module audits those denominators:
-
-    q_b(u) = ||W_b u||_2^2 / ||u||_2^2   (energy fraction, Parseval-consistent)
-    abs:    ||W_b u||_2                  (absolute band norm)
-
-Near-zero flags use pre-defined thresholds (see configs/metrics.yaml):
-    abs norm  < eps_abs   -> near-zero
-    energy    < eps_rel   -> near-zero
-"""
+"""Band-error metrics — denominator stability audit."""
 
 from __future__ import annotations
 
@@ -39,14 +23,7 @@ def band_coefficient_norms(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> Dict[str, float]:
-    """Return per-band coefficient L2 norms of a 2D field.
-
-    Identical denominator definition as the paper's per-band error:
-      - A4 norm  = ||cA||_2
-      - Wi norm  = sqrt(||cH||^2 + ||cV||^2 + ||cD||^2)
-
-    Also returns field L2 norm (channel field) for the energy fraction.
-    """
+    """Return per-band coefficient L2 norms of a 2D field."""
     coeffs = pywt.wavedec2(field_2d, wavelet=wavelet, level=level, mode=mode)
     out: Dict[str, float] = {}
     out["A4"] = float(np.linalg.norm(coeffs[0]))
@@ -89,17 +66,7 @@ def audit_band_denominators(
     eps_abs: float = 1e-8,
     eps_rel: float = 1e-6,
 ) -> Dict[str, dict]:
-    """Audit band denominators over a set of 2D fields.
-
-    Args:
-        fields_2d: (N, H, W) array of target fields. eps_abs: absolute band-norm near-zero threshold. eps_rel: energy-fraction near-zero threshold.
-
-    Returns:
-        dict per band with:
-          abs_norm  : {percentiles..., mean, near_zero_count, n}
-          energy    : {percentiles..., mean, near_zero_count, n}
-          near_zero: {abs: n, rel: n, any: n}
-    """
+    """Audit band denominators over a set of 2D fields."""
     fields = np.asarray(fields_2d, dtype=np.float64)
     n = fields.shape[0]
 
@@ -159,17 +126,7 @@ def projected_denominators(
     eps_abs: float = 1e-8,
     eps_rel: float = 1e-6,
 ) -> Dict[str, dict]:
-    """Stability audit of the projected norms that form the denominators of E_coh.
-
-    The denominator of E_coh is ``||Pi_b(W_b u)||_2`` with the affine projection
-    ``Pi_b(w) = mu_b + P_b(w - mu_b)`` onto the band's POD subspace stored in
-    ``band_pod_models``. The same near-zero tests as for the band norms are
-    applied to the projected norms: an absolute threshold on ``||Pi_b||`` and a
-    relative threshold on the projected energy fraction ``||Pi_b||^2 / ||u||^2``.
-    The squared-norm ratio ``||Pi_b||^2 / ||W_b u||^2`` (the quantity gamma_b of
-    the co-energy section) is also reported; it can lie on either side of one
-    because the projection is affine, so it is not compared with a threshold.
-    """
+    """Stability audit of the projected norms that form the denominators of E_coh."""
     fields = np.asarray(fields_2d, dtype=np.float64)
     n = fields.shape[0]
 

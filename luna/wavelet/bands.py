@@ -1,8 +1,4 @@
-"""
-Band name/index conversion utilities.
-
-Provides consistent mapping between band names (A4, W4, ...) and integer indices, in both coarse-to-fine and fine-to-coarse orderings.
-"""
+"""Band name/index conversion utilities."""
 
 from __future__ import annotations
 
@@ -10,16 +6,7 @@ from luna.core.constants import BANDS_CF, BANDS_FC
 
 
 def band_name_to_index(band: str, order: str = "coarse_to_fine") -> int:
-    """Convert a band name to its 0-based index.
-
-    Args:
-        band: Band name (e.g. 'A4', 'W3').
-        order: 'coarse_to_fine' → A4=0, W1=4
-               'fine_to_coarse' → W1=0, A4=4
-
-    Returns:
-        0-based index.
-    """
+    """Convert a band name to its 0-based index."""
     band_list = BANDS_CF if order == "coarse_to_fine" else BANDS_FC
     try:
         return band_list.index(band)

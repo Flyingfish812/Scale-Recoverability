@@ -1,11 +1,4 @@
-"""
-Dataset registry — single source of truth for dataset paths & metadata.
-
-Consolidates the duplicated dataset config from:
-    tools/dataset_config.py
-    tools/oracle_and_baseline_comparison.py
-    tools/run_baselines_efficient.py
-"""
+"""Dataset registry — single source of truth for dataset paths & metadata."""
 
 from __future__ import annotations
 

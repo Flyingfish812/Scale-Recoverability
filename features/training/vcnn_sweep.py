@@ -1,9 +1,4 @@
-"""Sensor-mask sweep for the convolutional estimator.
-
-Trains one run per (data source, sensor mask, random seed) and evaluates it at a fixed set of test noise levels. Each run writes its checkpoint and the reconstructions under the sweep root, which is where the statistics stage reads them from.
-
-Entry point: ``applications/pipelines/03_train_estimators.py``.
-"""
+"""Sensor-mask sweep for the convolutional estimator."""
 
 from __future__ import annotations
 

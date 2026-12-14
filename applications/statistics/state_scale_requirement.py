@@ -1,27 +1,4 @@
-"""Does the number of bands a task needs depend on the flow state?
-
-The truncation curves give one stopping level per task, which reads as a property
-of the task. It is not: the same task needs fewer bands on a quiet frame and more
-bands on a frame where the fine scales carry more of the motion. This producer
-measures that dependence directly, per snapshot, and puts a time-block interval
-around it:
-
-    required_level(snapshot, task) = first k with E_J(k)/s_J <= tolerance
-    state(snapshot)                = share of energy in the two finest bands
-
-A snapshot is not an independent sample here: consecutive frames of a wake are
-correlated over the shedding period. The interval therefore resamples time blocks
-of the length that ``temporal_dependence.json`` derived from that period, not
-individual frames, and the block length travels with every reported number.
-
-Inputs
-    data/cylinder2d_q1.npy, artifacts/statistics/temporal_dependence.json
-Output
-    artifacts/statistics/state_scale_requirement.json
-
-Usage
-    python -m applications.statistics.state_scale_requirement
-"""
+"""Does the number of bands a task needs depend on the flow state?"""
 
 from __future__ import annotations
 
@@ -64,10 +41,6 @@ from luna.core.progress import track  # noqa: E402
 OUTPUT = ROOT / "artifacts" / "statistics" / "state_scale_requirement.json"
 TEMPORAL = ROOT / "artifacts" / "statistics" / "temporal_dependence.json"
 DATA = ROOT / "data" / "cylinder2d_q1.npy"
-#: The same frozen denominator the rest of the paper uses: the population
-#: standard deviation over the 1201 frames complementary to the seed's test set.
-#: Reading it here keeps one s_J definition across the truncation curves, the
-#: task-risk tables and this state-dependence table.
 SCALES = ROOT / "configs" / "task_scales.json"
 
 # : The tasks whose state dependence the manuscript shows. Same live set as the
@@ -168,9 +141,6 @@ def main() -> int:
             "vs_fine_energy_share": spearman_interval(level[usable], fine_share[usable], blocks)
             if usable.any() else None,
         }
-        # A level that never moves has no correlation to report. Returning a
-        # collapsed interval for it would read as "no effect" when the truth is
-        # "this task does not depend on the state at all, at this tolerance".
         if usable.any() and np.unique(level[usable]).size < 2:
             entry["vs_fine_energy_share"] = {
                 "rho": None,

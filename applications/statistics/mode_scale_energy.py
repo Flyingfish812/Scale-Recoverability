@@ -1,20 +1,4 @@
-"""Distribution of POD modal energy across spatial scales.
-
-Each POD mode is decomposed into the five wavelet bands, and the fraction of band energy carried by the first r modes gives the cumulative coverage curve
-
-    C_b(r) = Σ_{j<=r} λ_j E_b(φ_j) / Σ_{j<=R} λ_j E_b(φ_j)
-
-where E_b(φ_j) is the energy of mode j inside band b. Steep curves mean that a band is described by a few modes; shallow curves mean that it is spread over many weak modes. The number of modes needed for 90% and 99% coverage of each band is reported explicitly, since that is the quantity quoted in the paper.
-
-Inputs
-    artifacts/pod_bases/...    rank-128 POD basis (both components)
-Output
-    artifacts/statistics/mode_scale_energy.json
-
-Usage
-    python -m applications.statistics.mode_scale_energy
-    python -m applications.statistics.mode_scale_energy --verify
-"""
+"""Distribution of POD modal energy across spatial scales."""
 
 from __future__ import annotations
 
@@ -43,9 +27,6 @@ POD_BUNDLE = ROOT / "artifacts" / "pod_bases" / "cylinder2d_q1" / "pod_base_bund
 OUTPUT = ROOT / "artifacts" / "statistics" / "mode_scale_energy.json"
 COVERAGE_THRESHOLDS = (0.5, 0.9, 0.99)
 
-#: Values the *submitted* manuscript quoted, before the weight became the squared
-#: singular value. They are kept as the record of what changed, not as a target: the
-#: check below compares against ``EXPECTED_CURRENT`` and prints these beside it.
 SUPERSEDED = {"A4": {0.9: 12, 0.99: 35}, "W1": {0.9: 92, 0.99: 124}}
 
 #: What the current definition produces (A4 and W1 bands, NC basis).
@@ -76,13 +57,7 @@ def _band_components(field: np.ndarray) -> dict[str, np.ndarray]:
 
 
 def band_energy_per_mode(basis: np.ndarray, singular_values: np.ndarray) -> dict[str, np.ndarray]:
-    """Energy of every mode in every band.
-
-    Mode j contributes s_j * phi_j * c_j with unit-variance coefficients, so the mean
-    squared amplitude of its band projection is s_j^2 * ||P_b phi_j||^2.  The weight is
-    the eigenvalue s_j^2, not the singular value: with a single power of s_j the modal
-    budget no longer partitions the band energy.
-    """
+    """Energy of every mode in every band."""
     n_modes = basis.shape[0]
     energy = {band: np.zeros(n_modes) for band in BANDS_CF}
     for j in range(n_modes):
@@ -106,15 +81,7 @@ def band_energy_of_field(field: np.ndarray) -> dict[str, float]:
 
 def band_energy_denominator(bundle: dict, basis: np.ndarray,
                             coefficients: np.ndarray, stride: int) -> dict:
-    """What the cumulative curve divides by, and how much of the field that is.
-
-    ``cumulative_coverage`` normalises by the sum over the stored modes, i.e. by the
-    band energy of the rank-128 projection. That is not the band energy of the field,
-    so a "90 % of the band" statement is a statement about the projection. This
-    function measures both, plus the part of each band that the mean field carries:
-    the wake has a strong freestream, and a coarse-band share read as "large-scale
-    turbulence" would be wrong if the mean flow supplied it.
-    """
+    """What the cumulative curve divides by, and how much of the field that is."""
     mean_field = np.asarray(bundle["mean_field"], dtype=np.float64)
     source = ROOT / str(bundle["source_data_path"])
     if not source.exists():
@@ -162,9 +129,6 @@ def band_energy_denominator(bundle: dict, basis: np.ndarray,
         "mean_field_band_energy": mean_energy,
         "mean_field_fraction_of_full": {band: mean_energy[band] / full[band]
                                         for band in BANDS_CF},
-        # For a time average the cross term averages to the mean's own energy, so the
-        # fluctuation band energy is the difference. This is the distribution that
-        # describes the vortex street rather than the freestream.
         "fluctuation_band_energy": {band: full[band] - mean_energy[band]
                                     for band in BANDS_CF},
         "fluctuation_band_share": {

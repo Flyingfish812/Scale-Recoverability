@@ -1,8 +1,4 @@
-"""
-VCNN: fully-convolutional field reconstruction network.
-
-Migrated from models/vcnn.py — unchanged model architecture.
-"""
+"""VCNN: fully-convolutional field reconstruction network."""
 
 from __future__ import annotations
 
@@ -94,10 +90,7 @@ def get_field_loss(loss_type: str = "mae", obs_weight: float = 1.0) -> nn.Module
 # ── VCNN model ─────────────────────────────────────────────────────
 
 class VCNN(nn.Module):
-    """Minimal fully-convolutional field reconstructor.
-
-    Architecture: Conv → ReLU → (Conv → ReLU) × (L−2) → Conv All convolutions use same padding to preserve spatial dimensions.
-    """
+    """Minimal fully-convolutional field reconstructor."""
 
     def __init__(
         self,

@@ -1,31 +1,4 @@
-"""Paired moving-block intervals for the per-level change in task risk.
-
-`marginal_gain_audit.json` stores a point estimate and an interval for each
-step, but the two were produced by different estimators: on 5 of the 16
-(task, step) cells of the M=50, sigma=0 arm the point estimate lies outside the
-stored interval, always where the drop is small. This script removes that
-inconsistency by computing the point estimate and the interval from the same
-per-frame series:
-
-    g_k^(f) = [ e_k^(f)^2 - e_{k+1}^(f)^2 ] / s_J^2 ,   e_k = J(P_{<=k} q) - J(q)
-
-for the reference field, and the same expression with q replaced by the
-reconstruction for the scored arm. The interval is a block bootstrap on the
-per-frame series g_k^(f), so the reported mean is the statistic that was
-resampled.
-
-Two block schemes are evaluated on the same series. The reported interval
-resamples whole physical time blocks, with the cluster of a snapshot given by
-floor(f/62) on its original frame index f, which is the block rule the
-supplement declares. The record-level moving block is kept as a check: the 300
-test snapshots are sampled with a stride, so 62 consecutive records span about
-310 frames, five times the nominal block, yet that scheme returns the narrower
-interval of the two. It is therefore reported as a check, not as the nominal
-interval.
-
-Output: artifacts/statistics/marginal_gain_interval.json
-Usage:  LUNA_ROOT=/path/to/Luna python marginal_gain_interval.py
-"""
+"""Paired moving-block intervals for the per-level change in task risk."""
 
 from __future__ import annotations
 

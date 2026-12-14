@@ -1,24 +1,4 @@
-"""Sensitivity of the scale-recoverability index to the wavelet level.
-
-The index counts bands, so a fair comparison across decomposition levels uses the normalised value S_full / (L + 1). This module evaluates that quantity for L = 3, 4, 5 on one representative run and reports, per level, the band errors and the index.
-
-Two band-error definitions are computed:
-
-    spatial     the band-limited spatial components, as everywhere else in the
-                paper (band error = ‖W_b(u) − W_b(û)‖₂ / ‖W_b(u)‖₂, with S_full
-                contiguous from the coarsest band)
-    coefficient the wavelet coefficients themselves (the earlier diagnostic,
-                kept for comparison)
-
-Inputs
-    artifacts/<estimator runs>/    one test_raw.npz per configuration
-Output
-    artifacts/statistics/level_sensitivity.json
-
-Usage
-    python -m applications.statistics.level_sensitivity
-    python -m applications.statistics.level_sensitivity --verify
-"""
+"""Sensitivity of the scale-recoverability index to the wavelet level."""
 
 from __future__ import annotations
 

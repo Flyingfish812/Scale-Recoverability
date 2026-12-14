@@ -1,19 +1,4 @@
-"""
-Supplementary — POD model sweep core (MLP training / closed-form Ridge / Gappy POD).
-
-Replicates the reference training and NPZ protocol exactly (same split via torch.Generator().manual_seed(seed), same noise protocol, same test_raw.npz schema) but parameterizes the sensor-mask family so the 5 supplementary families share the SAME test snapshots per seed (cross-family comparability).
-
-Protocol notes (locked to the reference runs):
-  - split: random_split with torch.Generator().manual_seed(training_seed);
-    test_ratio=0.2, val_ratio=0.1  -> 300 test / 120 val / 1081 train
-  - noise: physical-domain Gaussian via RandomState(42) (closed-form Ridge);
-    per-sample noise_seed = training_seed + idx (dataset protocol)
-  - MLP: AdamW(lr=1e-3, wd=1e-4), early stop patience=30, max 5000 epochs,
-    hidden (256,256) relu, batch 64
-  - NPZ: output_nchw (N,C,H,W), target_nchw, test_indices, noise_sigma
-
-Outputs under artifacts/derived/supplementary/predictions/{family}/{model}_{tag}/...
-"""
+"""Supplementary — POD model sweep core (MLP training / closed-form Ridge / Gappy POD)."""
 
 from __future__ import annotations
 
@@ -36,25 +21,13 @@ EPS = 1e-12
 
 
 def set_global_seed(seed: int) -> None:
-    """Seed every generator the training loop touches.
-
-    The split generator and the per-sample observation noise were always seeded;
-    the weight initialisation and the shuffling DataLoader were not, so two runs
-    with the same training seed produced different fields.  A probe with 150
-    epochs gave GER 0.012745 and 0.012269 from two such runs, and bit-identical
-    results once this function was called first.  The reference training script
-    set exactly these generators, so restoring the call restores the reference
-    protocol rather than changing it.
-    """
+    """Seed every generator the training loop touches."""
     seed = int(seed)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-    # Deterministic kernels on the GPU.  cuBLAS needs a fixed workspace for this,
-    # which the launcher sets through CUBLAS_WORKSPACE_CONFIG; warn_only keeps a
-    # future non-deterministic op visible instead of aborting the run.
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
     try:
@@ -73,9 +46,6 @@ MLP_SEED0_TEST_NPZ = (
 )
 
 
-# ══════════════════════════════════════════════════════════════════
-# Data & split
-# ══════════════════════════════════════════════════════════════════
 
 def compute_channel_mean_std(fields_thwc: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     data = np.asarray(fields_thwc, dtype=np.float64)
@@ -86,11 +56,7 @@ def compute_channel_mean_std(fields_thwc: np.ndarray) -> tuple[np.ndarray, np.nd
 
 
 class PODObservationDataset(Dataset):
-    """Maps sparse observations at mask points to POD coefficients.
-
-    Identical protocol to the reference training code (mask sampling, per-sample
-    noise seed = base_seed + idx, per-channel normalization).
-    """
+    """Maps sparse observations at mask points to POD coefficients."""
 
     def __init__(
         self,
@@ -154,13 +120,7 @@ def split_indices(n_total: int, seed: int, test_ratio: float = 0.2, val_ratio: f
 
 
 def split_like_p0_seed0(n_total: int, mlp_seed0_test_npz: Path) -> dict[str, np.ndarray]:
-    """Closed-form Ridge / Gappy split of the reference protocol (compute_ridge_closed_form.py):
-
-        test      = MLP seed0 test indices (300, sorted)
-        train_val = remaining 1201 (sorted)
-        val       = np.random.choice(train_val, 120, replace=False) with seed 42
-        train     = train_val minus val
-    """
+    """Closed-form Ridge / Gappy split of the reference protocol (compute_ridge_closed_form.py): test =."""
     ref = np.load(str(mlp_seed0_test_npz))
     test = np.asarray(sorted(set(ref["test_indices"].tolist())), dtype=np.int64)
     train_val = np.asarray(sorted(set(range(int(n_total))) - set(int(i) for i in test)),
@@ -180,12 +140,7 @@ def _resolve_split(
     test_indices: Optional[np.ndarray],
     n_total: int,
 ) -> dict[str, np.ndarray]:
-    """Split resolution for Ridge/Gappy (used by paper-expand):
-
-    - when test_indices is None, fall back to the NC default (split_like_p0_seed0);
-    - otherwise build a split isomorphic to split_like_p0_seed0:
-      test = the given indices (sorted), val = 10% drawn by RandomState(42), rest train.
-    """
+    """Split resolution for Ridge/Gappy (used by paper-expand): - when test_indices is None, fall back to."""
     if test_indices is None:
         return split_like_p0_seed0(n_total, MLP_SEED0_TEST_NPZ)
     test = np.asarray(sorted(set(int(i) for i in test_indices)), dtype=np.int64)
@@ -202,9 +157,6 @@ def _resolve_split(
     }
 
 
-# ══════════════════════════════════════════════════════════════════
-# Training
-# ══════════════════════════════════════════════════════════════════
 
 def _format_duration(s: float) -> str:
     s = max(0, int(round(s)))
@@ -282,9 +234,6 @@ def train_model_route(
     }
 
 
-# ══════════════════════════════════════════════════════════════════
-# Evaluation & NPZ saving (same schema as the reference runs)
-# ══════════════════════════════════════════════════════════════════
 
 def reconstruct_field(pod_coeff: np.ndarray, pod_basis: np.ndarray, mean_field: np.ndarray) -> np.ndarray:
     R = pod_coeff.shape[0]
@@ -330,9 +279,6 @@ def save_test_raw(
     return npz_path
 
 
-# ══════════════════════════════════════════════════════════════════
-# Case runners
-# ══════════════════════════════════════════════════════════════════
 
 def _load_pod_bundle(pod_bundle_path: Path, n_modes: int):
     pod = np.load(str(pod_bundle_path))
@@ -366,11 +312,7 @@ def run_mlp_case(
     verbose: bool = True,
     deterministic: bool = True,
 ) -> dict[str, Any]:
-    """Train MLP for (family, M, seed) and save test_raw.npz per noise level.
-
-    test_indices/val_indices override the default seed0 random split; used by
-    the blocked-holdout sensitivity (contiguous blocks instead of a random
-    snapshot split)."""
+    """Train MLP for (family, M, seed) and save test_raw.npz per noise level."""
     fields = np.load(str(data_path), mmap_mode="r").astype(np.float32, copy=False)
     T, H, W, C = fields.shape
     basis, coeff, mean_field = _load_pod_bundle(pod_bundle_path, n_modes)
@@ -471,13 +413,7 @@ def run_mlp_case(
 
 
 def add_physical_noise(fields: np.ndarray, sigma: float, seed: int = 42) -> np.ndarray:
-    """Test-time Gaussian noise of standard deviation ``sigma`` in field units.
-
-    The stored fields are physical (free-stream-velocity units), so the noise is
-    added directly to the values, with the same standard deviation for both
-    components. The learned estimators use the same convention, so a sigma label
-    means the same physical perturbation for every model.
-    """
+    """Test-time Gaussian noise of standard deviation ``sigma`` in field units."""
     noise = np.random.RandomState(seed).randn(*fields.shape).astype(np.float64) * sigma
     return np.asarray(fields, dtype=np.float64) + noise
 
@@ -497,14 +433,7 @@ def run_ridge_closed_form_case(
     obs_normalize_from_mask: bool = False,
     verbose: bool = True,
 ) -> dict[str, Any]:
-    """Closed-form Ridge (deterministic) — replicates compute_ridge_closed_form
-    but parameterized by mask family; uses training_seed=0 split & noise seed 42.
-
-    paper-expand:
-      - test_indices overrides the test set (NC default: the 300 samples of MLP seed0);
-      - obs_normalize_from_mask: when True the observation mean/std are computed strictly
-        from the mask positions (for RDB the first n_obs entries of the flattened grid include constant points, giving obs_std≈1e-8 and numerical blow-up;
-        NC keeps the default False, consistent with compute_ridge_closed_form)."""
+    """Closed-form Ridge (deterministic) — replicates compute_ridge_closed_form but parameterized by mask."""
     if lambda_grid is None:
         lambda_grid = np.logspace(-8, 2, 21)
     fields = np.load(str(data_path), mmap_mode="r")  # float32 (reference protocol)
@@ -565,9 +494,6 @@ def run_ridge_closed_form_case(
     out = {"family": family, "model": "ridge", "M": M, "training_seed": 0,
            "case_dir": str(case_dir), "npz_paths": {}, "best_val_loss": best_loss}
 
-    # deterministic test noise (RandomState(42)) added directly in field units,
-    # with the same standard deviation for both components; this is the physical
-    # perturbation convention of the learned estimators as well.
     tgt_nchw = np.asarray(test_f).transpose(0, 3, 1, 2).astype(np.float32)
     for sigma in test_sigmas:
         code = f"s{int(round(float(sigma) * 10000)):04d}"
@@ -609,16 +535,7 @@ def run_gappy_case(
     test_indices: Optional[np.ndarray] = None,
     verbose: bool = True,
 ) -> dict[str, Any]:
-    """Gappy POD (deterministic), on the seed0 split.
-
-    The rank is chosen on noise-free validation data from a fixed candidate grid and clamped by ``rank_cap``: ``"scalars"`` (default, the convention of the
-    paper: r <= m_obs = 2M, the number of independent scalar observations) or
-    ``"locations"`` (r <= M, the earlier convention, kept for the cap
-    sensitivity).
-
-    paper-expand: test_indices overrides the test set (NC default: the 300 samples of MLP
-    seed0); test noise is added directly to the physical fields with standard deviation
-    sigma (same for both components), matching the learned estimators."""
+    """Gappy POD (deterministic), on the seed0 split."""
     fields = np.load(str(data_path), mmap_mode="r").astype(np.float64, copy=False)
     T, H, W, C = fields.shape
     pod = np.load(str(pod_bundle_path))

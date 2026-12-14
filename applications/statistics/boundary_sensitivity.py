@@ -1,11 +1,4 @@
-"""Sensitivity of the scale count to the boundary handling of the transform.
-
-The scale count is quoted for a periodized DWT. This module repeats the count with the symmetric extension on two representative configurations, so that the reported numbers can be read as independent of that convention.
-
-Output
-------
-artifacts/statistics/boundary_sensitivity.json
-"""
+"""Sensitivity of the scale count to the boundary handling of the transform."""
 
 from __future__ import annotations
 

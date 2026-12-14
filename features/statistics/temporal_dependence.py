@@ -1,10 +1,4 @@
-"""
-Temporal dependence diagnostics.
-
-Computes ACF, integrated autocorrelation time (IACT), effective sample size (ESS) and dominant period for a time series, and suggests a block length for block bootstrap.
-
-Note on the NC dataset: the 300 test snapshots are NOT a consecutive time series (they are sampled from the 1501-snapshot cylinder-wake sequence with irregular gaps). Physical periodicity must therefore be estimated on the FULL 1501-snapshot sequence (equally spaced), which this module supports.
-"""
+"""Temporal dependence diagnostics."""
 
 from __future__ import annotations
 
@@ -57,11 +51,7 @@ def effective_sample_size(x: np.ndarray) -> float:
 
 
 def dominant_period(x: np.ndarray) -> Dict[str, float]:
-    """Dominant FFT period (in samples) + peak spectral fraction.
-
-    Returns:
-        {period, peak_frac}: period in samples; peak_frac is the share of the dominant spectral line in the total variance (excluding DC).
-    """
+    """Dominant FFT period (in samples) + peak spectral fraction."""
     x = np.asarray(x, dtype=np.float64).reshape(-1)
     n = x.size
     if n < 4:
@@ -85,14 +75,7 @@ def suggest_block_length(
     candidate_block_lengths: Sequence[int] = (10, 20, 30, 50, 62, 125),
     min_acf_lag_floor: float = 0.05,
 ) -> Dict[str, object]:
-    """Suggest a block length from a set of diagnostic series.
-
-    Strategy:
-      1. If a clear dominant period (peak_frac >= 0.5) is found and
-         prefer_physical_period, use that period as block length.
-      2. Otherwise use IACT-derived block (ceil(IACT)) rounded up to a
-         candidate, else fall back to ESS-based estimate.
-    """
+    """Suggest a block length from a set of diagnostic series."""
     periods: list[float] = []
     iacts: list[float] = []
     for s in series:

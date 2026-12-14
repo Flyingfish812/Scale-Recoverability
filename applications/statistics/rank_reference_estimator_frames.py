@@ -1,26 +1,4 @@
-"""The rank-truncation reference recomputed on the frames the estimators are scored on.
-
-The submitted Table 1 mixes two frame sets: the estimator rows come from each
-arm's own 300-frame test split, while the POD reference row comes from the
-contiguous block 1201-1500. That is I-02, and it means the reference row and the
-estimator rows of one table are not measured on the same snapshots.
-
-This producer removes the mismatch by computing the same quantity - per-band
-truncation error at rank r, and the scale count it implies - on the estimator test
-frames of a named split, and prints it beside the block-based reference so the size
-of the mismatch is visible instead of being argued about.
-
-Inputs
-    artifacts/pod_bases/<dataset>/pod_base_bundle.npz,
-    data/{cylinder2d_q1,rdb_h5}.npy,
-    the frozen test indices of the estimator payload,
-    artifacts/statistics/truncation_reference_audit.json (the block-based side)
-Output
-    artifacts/statistics/rank_reference_estimator_frames.json
-
-Usage
-    python -m applications.statistics.rank_reference_estimator_frames
-"""
+"""The rank-truncation reference recomputed on the frames the estimators are scored on."""
 
 from __future__ import annotations
 

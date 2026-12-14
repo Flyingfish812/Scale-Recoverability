@@ -1,10 +1,4 @@
-"""
-Block bootstrap for time series statistics.
-
-Implements moving-block, circular-block and stationary bootstrap, plus a snapshot-cluster bootstrap (used as a control). All methods resample *rows* of an (n, ...) array so they work for both scalar statistics and per-snapshot vectors.
-
-For the NC dataset: the 300 test snapshots are non-consecutive samples from the full 1501-snapshot sequence. Block length should be chosen from the physical vortex-shedding period (~62 snapshots, see temporal_dependence) and blocks are defined on the *time index* of each snapshot.
-"""
+"""Block bootstrap for time series statistics."""
 
 from __future__ import annotations
 
@@ -72,18 +66,7 @@ def block_bootstrap(
     method: str = "moving_block",
     cluster_ids: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Bootstrap distribution of stat_fn(x).
-
-    Args:
-        x: (n, ...) array (rows = snapshots in time order).
-        stat_fn: receives a resampled array (subset of rows) -> float.
-        block_len: block length in snapshots (>=1).
-        method: moving_block | circular | stationary.
-        cluster_ids: if given (length n), use snapshot-cluster bootstrap instead
-                     (resample clusters with replacement, keep members together).
-    Returns:
-        (n_resamples,) bootstrap distribution.
-    """
+    """Bootstrap distribution of stat_fn(x)."""
     x = np.asarray(x)
     n = x.shape[0]
     rng = _rng(seed)
@@ -97,9 +80,6 @@ def block_bootstrap(
         groups = [np.flatnonzero(cids == c) for c in clusters]
         for b in range(n_resamples):
             chosen = rng.choice(len(clusters), size=len(clusters), replace=True)
-            # A cluster drawn k times contributes its rows k times, which is
-            # what keep-with-multiplicity cluster resampling means; np.isin
-            # would collapse the k copies into one.
             idx = np.concatenate([groups[int(c)] for c in chosen])
             out[b] = float(stat_fn(x[idx]))
         return out

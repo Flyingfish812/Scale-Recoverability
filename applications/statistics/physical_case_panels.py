@@ -1,27 +1,4 @@
-"""The matched physical case of Fig. 4, computed once and stored.
-
-Fig. 4 shows two reconstructions of one snapshot that agree on the global error and
-disagree on the task error. Choosing the pair is a statistic, not a drawing: it
-scans every noise-free arm, requires the arms to share a test split, finds the pair
-inside a global-error band with the largest task-error difference, and derives the
-fields, the vorticity, the section profiles and the error spectra of that pair.
-
-All of that lives here. The figure script reads the three files written below and
-draws them; it opens no run, computes no spectrum and writes nothing, so a layout
-change is a drawing-only change and stays reproducible byte for byte.
-
-Inputs
-    artifacts/... runs of the sensor sweep (via features.training.estimator_runs)
-    configs/task_scales.json    frozen task scale
-Output
-    artifacts/statistics/physical_case_record.json    selection record
-    artifacts/statistics/physical_case_spectrum.json  error-power summary
-    artifacts/statistics/physical_case_panels.npz     arrays the figure draws
-
-Usage
-    python -m applications.statistics.physical_case_panels
-    python -m applications.statistics.physical_case_panels --verify
-"""
+"""The matched physical case of Fig."""
 
 from __future__ import annotations
 
@@ -74,13 +51,7 @@ def load_arm(model: str, sensors: int, sigma: float, seed: int):
 
 
 def load_split(model: str, sensors: int, sigma: float, seed: int) -> tuple | None:
-    """The snapshot ids a run was evaluated on, in its own row order.
-
-    Arms do not share a test split: the mlp/ridge/gappy arms use seed 0's split,
-    the vcnn arms use a split of their own per seed, and even the same frame index
-    is a different physical snapshot in two such runs. Every cross-arm comparison
-    is therefore made on a snapshot id, never on a row position.
-    """
+    """The snapshot ids a run was evaluated on, in its own row order."""
     path = run_path(model, sensors, sigma, seed)
     if path is None:
         return None
@@ -262,9 +233,6 @@ def build() -> tuple[dict, dict, dict]:
     panels["delta_a"] = (u_a[0] - u_ref[0])[ROWS[0]:ROWS[1] + 1, STATION]
     panels["delta_b"] = (u_b[0] - u_ref[0])[ROWS[0]:ROWS[1] + 1, STATION]
 
-    # The two totals are quoted in the caption and in the provenance appendix, so
-    # they are written out rather than left inside the drawing: a hand-typed
-    # "B/A = 0.94" in the prose would not follow a change of pair.
     summary = {
         "description": "total streamwise error power of the two arms of the "
                        "matched physical case, at the same snapshot",

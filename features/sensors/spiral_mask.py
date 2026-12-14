@@ -1,10 +1,4 @@
-"""
-Radial-spiral sensor mask generator.
-
-Ported verbatim from Ena `backend/sampling/masks.py` (generate_radial_spiral_mask_hw + _resolve_num_obs) so that `features.sensors.incremental_masks` builds the nested mask families without extra dependencies.
-
-Only numpy is required; this module is self-contained.
-"""
+"""Radial-spiral sensor mask generator."""
 
 from __future__ import annotations
 
@@ -34,17 +28,7 @@ def generate_radial_spiral_mask_hw(
     *,
     max_radius_frac: float = 0.875,
 ) -> np.ndarray:
-    """
-    Generate a "radial spiral" observation mask on an H×W grid.
-
-    Rules:
-    - The sampling radius grows uniformly from the center, up to
-      max_radius_frac * min(H, W) / 2
-    - Each radius gets an independent random angle, so the sampled points do not
-      all fall on the same ray
-    - If discretization produces duplicate points, fall back to the nearest unused
-      grid point at a nearby radius
-    """
+    """Generate a "radial spiral" observation mask on an H×W grid."""
     num_points = H * W
     num_obs = _resolve_num_obs(num_points, mask_rate, mask_num)
 

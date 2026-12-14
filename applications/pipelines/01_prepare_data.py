@@ -1,32 +1,4 @@
-"""Check that the raw arrays the paper is computed from are in place.
-
-Raw fields are not shipped with the repository: they have to be fetched from the public sources listed in ``scripts/download_data.sh`` and placed under ``data/``. This step is the gate in front of the pipeline. It verifies that each array is present and has the shape the paper's experiments assume, and it prints the fetch instructions of the ones that are missing or unusable, so that a failure says what to download instead of surfacing later as a shape error inside the POD decomposition or the statistics layer.
-
-Prerequisites
-    none (this is the first step of the pipeline)
-
-Verified arrays (sources, layouts and download steps: scripts/download_data.sh)
-    data/cylinder2d_q1.npy   (1501, 80, 160, 2)   NC, primary dataset
-    data/rdb_h5.npy          (5050, 128, 128, 1)  RDB, rank-adequacy check
-    data/sst_weekly.npy      (1914, 180, 360, 1)  SST, rank-adequacy check
-
-Paths come from the dataset registry (``luna.data.registry``), which is the single source of truth for where a dataset lives. The expected shapes are stated here, because they describe the experiments of the paper rather than the filesystem: they are the shapes of the arrays the published artifacts were produced from.
-
-Outputs
-    none (the step reads data/ and reports)
-
-Pipeline
-    previous  scripts/download_data.sh (fetch the raw sources, manual step)
-    this step verifies the raw arrays under data/
-    next      applications/pipelines/02_build_pod_bases.py
-
-Usage
-    python applications/pipelines/01_prepare_data.py
-    python applications/pipelines/01_prepare_data.py --datasets nc
-    python applications/pipelines/01_prepare_data.py --check
-
-``--check`` runs the same verification and only drops the surrounding notes, which is convenient when the status of the arrays is read from a script.
-"""
+"""Check that the raw arrays the paper is computed from are in place."""
 
 from __future__ import annotations
 

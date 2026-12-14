@@ -1,8 +1,4 @@
-"""
-Shared type definitions (dataclasses) for the Luna project.
-
-These types flow through all layers: public → feature → application.
-"""
+"""Shared type definitions (dataclasses) for the Luna project."""
 
 from __future__ import annotations
 
@@ -17,10 +13,7 @@ import numpy as np
 
 @dataclass
 class BandErrorDict:
-    """Per-band error metrics for a single sample.
-
-    Each key is a band name (A4, W4, W3, W2, W1). Values are dicts with keys: E_total, E_trunc, E_pred, E_direct.
-    """
+    """Per-band error metrics for a single sample."""
 
     errors: dict[str, dict[str, float]] = field(default_factory=dict)
 

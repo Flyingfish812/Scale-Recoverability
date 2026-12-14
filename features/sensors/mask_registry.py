@@ -1,15 +1,4 @@
-"""
-Mask-family registry (supplementary analysis).
-
-Loads the 5 independent strictly-nested mask families from `masks_families/`. Supplementary analysis/experiment scripts MUST load masks through this module — never hard-code `masks2/` (the authoritative source).
-
-Canonical seeds:
-    family_01 = 20260522  (identical to masks2/, frozen)
-    family_02 = 20260806
-    family_03 = 20260807
-    family_04 = 20260811  (disjoint from 01/02/03)
-    family_05 = 20260951  (disjoint from 01/02/03/04)
-"""
+"""Mask-family registry (supplementary analysis)."""
 
 from __future__ import annotations
 

@@ -1,28 +1,4 @@
-"""Strictly nested sensor masks for the three datasets (10/15/20/30/50 points).
-
-One random draw of 50 candidate points fixes a mask family, and the mask for M sensors takes the first M points of that draw, so the five masks of a family nest. The cylinder candidates exclude the cylinder section, where the field is identically zero, and the SST candidates exclude missing values.
-
-Datasets and strategies:
-    cylinder2d (80x160)  random sampling outside the cylinder section
-    sst_weekly (180x360) random sampling with an avoid-missing-value constraint
-    rdb_h5 (128x128)     radial incremental sampling, evenly spread radii among the first ten points
-
-Inputs
-    data/sst_weekly.npy      weekly SST field, read only to build the avoid-missing-value candidate set
-
-Output
-    ------
-    <out-dir>/masks/*.csv    15 mask files (header `row,col`)
-    <out-dir>/plots/*.png    one scatter per dataset, with the five increment groups
-    <out-dir>/manifest.json  seeds, mask counts and the nesting checks
-
-Usage
-    -----
-    python -m features.sensors.incremental_masks --out-dir masks_families/family_02 --seed 20260806
-    python -m features.sensors.incremental_masks --out-dir masks2 --seed 20260522 --exclude-cylinder-body
-
-The mask CSV files are generated locally and do not belong to the repository; the family seeds the paper uses are listed in `features.sensors.mask_registry`.
-"""
+"""Strictly nested sensor masks for the three datasets (10/15/20/30/50 points)."""
 
 from __future__ import annotations
 
@@ -188,10 +164,7 @@ def _sample_incremental_radial_coords(*, H: int, W: int, seed: int, max_radius_f
 
 
 def _load_sst_finite_candidates(path: Path, key: str = "sst") -> np.ndarray:
-    """Load finite SST positions from a 2D (time x space) array.
-
-    Supports both Luna's native .npy and Ena's legacy .mat (h5py) formats.
-    """
+    """Load finite SST positions from a 2D (time x space) array."""
     if str(path).lower().endswith(".npy"):
         arr = np.asarray(np.load(str(path), mmap_mode="r"), dtype=np.float32)
     else:

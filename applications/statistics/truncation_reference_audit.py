@@ -1,22 +1,4 @@
-"""Accuracy of the POD truncation used as the reconstruction reference.
-
-Every band error in the paper is measured against a rank-r POD truncation of the same snapshot. This module quantifies that reference: for each rank it reports the per-band truncation error over a test block, the fraction of the energy the truncation retains, and the smallest rank at which the truncation is accurate in every band. It also states the resulting scale count S_full, i.e. how many bands of the truncation itself sit below tau.
-
-The test block is the last 20% of each sequence, which is the protocol of the main experiments. For the two auxiliary datasets (RDB, SST) the block is capped at 300 snapshots so that all three are summarised on comparable sample sizes.
-
-Inputs
-    data/{cylinder2d_q1,rdb_h5,sst_weekly}.npy artifacts/pod_bases/{...}/pod_base_bundle.npz
-Output
-    artifacts/statistics/truncation_reference_audit.json
-    artifacts/statistics/truncation_reference_audit.csv
-
-Usage
-    python -m applications.statistics.truncation_reference_audit
-    python -m applications.statistics.truncation_reference_audit --datasets nc
-    python -m applications.statistics.truncation_reference_audit --verify
-
-``--verify`` compares the result with the audit reported in the paper, produced by the same computation.
-"""
+"""Accuracy of the POD truncation used as the reconstruction reference."""
 
 from __future__ import annotations
 
@@ -81,11 +63,7 @@ SUBMITTED = ROOT / "artifacts" / "derived" / "main" / "statistics" / "oracle_aud
 
 
 def test_block(n_total: int) -> np.ndarray:
-    """Indices of the held-out block: the last 20% of the sequence, capped in
-    length so that every dataset is summarised on the same number of snapshots.
-
-    The cap keeps the first snapshots of the block, which is the convention of the main experiments for the numerical cylinder wake, where the block is exactly 300 snapshots long.
-    """
+    """Indices of the held-out block: the last 20% of the sequence, capped in length so that every dataset."""
     n_test = int(n_total * TEST_RATIO)
     return np.arange(n_total - n_test, n_total - n_test + min(n_test, MAX_TEST_SNAPSHOTS),
                      dtype=int)
@@ -103,10 +81,7 @@ def truncation_band_errors(
     level: int,
     mode: str,
 ) -> dict[int, dict[str, np.ndarray]]:
-    """Per-snapshot band errors of the rank-r truncation, for every rank.
-
-    For a multi-channel dataset the coefficients are obtained from the full state, which is what the main experiments do; the errors are then evaluated on the streamwise component, as everywhere else in the paper.
-    """
+    """Per-snapshot band errors of the rank-r truncation, for every rank."""
     height, width = grid
     available = basis.shape[0]
     shape = (height, width, channels)

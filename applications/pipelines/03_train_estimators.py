@@ -1,35 +1,4 @@
-"""Train and evaluate every reconstruction estimator of the main paper.
-
-Four estimators are compared: the closed-form least-squares map, Gappy POD, the POD-coefficient network and the convolutional estimator. They differ in what they store and in how they are trained, so the work is done by the routines in ``features.training.pod_sweep`` and ``features.training.vcnn_sweep``; this module defines the experiment grid and writes each run to the location that the statistics layer looks in (``features.training.estimator_runs``).
-
-Grid
-    sensor counts   10, 15, 20, 30, 50 of one fixed nested sequence
-    noise levels    0, 1e-3, 1e-2, 1e-1, applied to the test measurements only
-    training seeds  0, 101, 202 (the least-squares map is deterministic)
-
-Pipeline
-    previous  applications/pipelines/02_build_pod_bases.py
-    this step trains the estimators into artifacts/
-    next      applications/pipelines/04_compute_statistics.py
-
-Each run writes ``tests/<noise code>/test_raw.npz`` holding the target fields, the reconstructions, the test snapshot indices and the noise level. For a given training seed every estimator is evaluated on the same test snapshots, which is what makes the configuration-wise comparisons of the statistics layer valid.
-
-Outputs (main sequence, ``--family family_01``)
-    artifacts/pod_model_sweep_nc/{mlp,ridge}_n{count:04d}/seed{seed:03d}/
-    artifacts/gappy_closed_form_sweep_nc/gappy_n{count:04d}/seed000/
-    artifacts/vcnn_results/vcnn_sweep_nc_2000[_seed{seed:03d}]/
-
-Outputs (any other sensor family, used by the placement study)
-    artifacts/derived/supplementary/predictions/{family}/...
-
-Usage
-    python applications/pipelines/03_train_estimators.py --models ridge gappy
-    python applications/pipelines/03_train_estimators.py --models mlp --jobs 4
-    python applications/pipelines/03_train_estimators.py --family family_02 --models mlp
-    python applications/pipelines/03_train_estimators.py --check
-
-``--check`` only reports which of the expected runs are present, which is the cheap way to confirm that the statistics layer will find its inputs.
-"""
+"""Train and evaluate every reconstruction estimator of the main paper."""
 
 from __future__ import annotations
 
@@ -76,10 +45,6 @@ MAIN_FAMILY = "family_01"
 
 MODELS = ("mlp", "ridge", "gappy")
 
-# : The convolutional estimator is retained as frozen evidence only: its stored
-# : predictions stay readable and keep their place in the comparison, but the
-# : training path is closed.  Re-opening it requires --allow-vcnn-training, so a
-# : sweep cannot start one by accident.
 FROZEN_MODELS = ("vcnn",)
 ALL_MODELS = MODELS + FROZEN_MODELS
 # : Estimators without a training seed, evaluated once per configuration.
@@ -104,10 +69,6 @@ VCNN_VALIDATION = {"sensor_counts": (10, 30, 50), "sigmas": (0.0, 0.1), "seeds":
 # : Redirects every output below a scratch directory. ``--smoke`` sets it so that : a truncated test run can never overwrite a run that the paper depends on.
 _SCRATCH: Path | None = None
 
-# : MLP protocol of this invocation.  "legacy" writes to the arm trained without
-# : global seeding, "seeded" to the reproducible arm.  The root comes from
-# : features.training.estimator_runs, so the readers and the writer cannot
-# : disagree about where a run lives.
 _MLP_PROTOCOL = "seeded"
 
 
@@ -130,10 +91,7 @@ BLOCKED_PLACEMENTS = {
 
 
 def blocked_split(placement: int, n_total: int) -> dict[str, np.ndarray]:
-    """Contiguous train | val | test blocks with a guard gap around the test block.
-
-    ``test`` carries the guard rows (tests kept the same size as the random split), so the saved predictions can be evaluated on the narrower inner block later; ``test_inner`` is that block. Every guard row is excluded from training, which is the whole point of the audit.
-    """
+    """Contiguous train | val | test blocks with a guard gap around the test block."""
     spec = BLOCKED_PLACEMENTS[placement]
     guard = int(BLOCKED_GUARD)
     val = np.arange(spec["val"][0], spec["val"][1], dtype=np.int64)
@@ -150,12 +108,7 @@ def blocked_split(placement: int, n_total: int) -> dict[str, np.ndarray]:
 
 def build_blocked_bundle(split: dict[str, np.ndarray], out_path: Path,
                          rank: int = 128) -> Path:
-    """POD bundle of the blocked *training* set, built with the paper's routine.
-
-    Uses ``luna.pod.decomposition.compute_pod``, i.e. the same decomposition as
-    ``applications/pipelines/02_build_pod_bases.py``, on the blocked training
-    snapshots only, so the basis cannot see the held-out block. The coefficient array covers every snapshot, because the estimators read the coefficients of the validation/test rows from the bundle.
-    """
+    """POD bundle of the blocked *training* set, built with the paper's routine."""
     from luna.pod.decomposition import compute_pod
 
     raw = np.asarray(np.load(DATA_ARRAY, mmap_mode="r"), dtype=np.float64)
@@ -217,10 +170,7 @@ def vcnn_root(training_seed: int, family: str) -> Path:
 
 
 def run_directory(model: str, family: str, sensors: int, sigma: float, seed: int) -> Path:
-    """Directory in which one run stores its test output.
-
-    The convolutional sweep names a model directory after its sensor count and mask seed, and marks the use of explicit mask files with ``_custom``. The placement study stores its runs in the same layout as the other estimators, so that all of them can be summarised by a single scan.
-    """
+    """Directory in which one run stores its test output."""
     if model == "vcnn":
         if family == MAIN_FAMILY:
             name = f"vcnn_n{sensors:04d}_seed000_custom"
@@ -233,10 +183,7 @@ def run_directory(model: str, family: str, sensors: int, sigma: float, seed: int
 
 def expected_runs(models: list[str], family: str, sensor_counts: list[int],
                   sigmas: list[float], seeds: list[int]) -> list[dict]:
-    """Every run the statistics layer will look for, with its expected path.
-
-    Outside the main sequence the convolutional estimator is trained on the reduced grid of the placement study, so the requested grid is intersected with :data:`VCNN_VALIDATION` for that estimator only.
-    """
+    """Every run the statistics layer will look for, with its expected path."""
     runs = []
     for model in models:
         model_counts, model_sigmas, model_seeds = sensor_counts, sigmas, seeds
@@ -336,10 +283,7 @@ def train_vcnn(family: str, sensors: int, seed: int, sigmas: tuple[float, ...],
 
 def place_family_output(family: str, sensors: int, seed: int,
                         sigmas: tuple[float, ...]) -> list[Path]:
-    """Move the placement-study output into the common run layout.
-
-    The sweep writes its own directory names; the summary scans all estimators with one rule, so the test outputs of this estimator are copied to the same location the other estimators use. The reported quantities are evaluated on the copied files, so the check in ``--check`` is meaningful.
-    """
+    """Move the placement-study output into the common run layout."""
     import shutil
 
     source = vcnn_root(seed, family) / f"vcnn_n{sensors:04d}_seed{seed:03d}_custom" / "tests"
@@ -360,10 +304,7 @@ def run_one(job: tuple, *, family: str, sigmas: tuple[float, ...], device: str,
             smoke: bool, split: dict[str, np.ndarray] | None,
             pod_bundle: Path | None, gappy_rank_cap: str = "scalars",
             gappy_candidates: tuple[int, ...] | None = None) -> dict:
-    """Train one (model, sensor count, seed) run.
-
-    Module level on purpose: ``ProcessPoolExecutor`` has to pickle the callable, which a closure defined inside ``main`` cannot be.
-    """
+    """Train one (model, sensor count, seed) run."""
     model, sensors, seed = job
     print(f"   {model:6s} M={sensors:3d} seed={seed:3d}", flush=True)
     if model == "vcnn":

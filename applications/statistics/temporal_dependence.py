@@ -1,20 +1,4 @@
-"""Temporal dependence of the flow and the resulting bootstrap block length.
-
-The 300 test snapshots are drawn from the 1501-snapshot sequence with a random stride of between 1 and 22 steps, so a block length measured in test snapshots would be meaningless. The shedding period is therefore estimated on the full equally spaced sequence, from the vortex-shedding pair of POD modes, and then converted into test-snapshot units for the block bootstrap used elsewhere.
-
-This module also recomputes the two summary intervals quoted for the primary configuration, using time blocks as well as a snapshot-cluster resampling, so that the effect of the choice can be compared directly.
-
-Inputs
-    data/cylinder2d_q1.npy                 full snapshot sequence
-    artifacts/pod_bases/cylinder2d_q1/     POD basis and coefficients
-    artifacts/<estimator runs>/            the primary configuration
-Output
-    artifacts/statistics/temporal_dependence.json
-    artifacts/statistics/tables/temporal_dependence.tex
-
-Usage
-    python -m applications.statistics.temporal_dependence
-"""
+"""Temporal dependence of the flow and the resulting bootstrap block length."""
 
 from __future__ import annotations
 
@@ -96,9 +80,6 @@ def main() -> int:
     # Both fields come from load_run so that the estimator's stored unit convention (normalised for the convolutional model) is undone in one place; reading `target_nchw` directly would mismatch the reconstruction for any configuration that stores normalised fields.
     target, reconstruction = load_run(path)
     data = np.load(path, allow_pickle=True)
-    # The stored matrices follow the unsorted ``test_indices`` as saved, so the
-    # metric series must be reordered into time before block resampling; a block
-    # over the stored order would resample unrelated snapshots.
     stored = np.asarray(data["test_indices"], dtype=np.int64)
     order = np.argsort(stored)
     test_indices = stored[order]

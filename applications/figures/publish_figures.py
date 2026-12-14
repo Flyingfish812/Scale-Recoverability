@@ -1,13 +1,4 @@
-"""Copy the generated figures into the directory that holds the paper sources.
-
-The figure scripts write into ``artifacts/figures`` and the repository contains no generated output. A submission has to be self-contained, so the paper sources keep their own copy of the PDFs next to the LaTeX files; this module is the explicit step that updates that copy.
-
-``--destination`` names the directory that holds the paper sources; the repository keeps no copy of its own. ``--check`` reports the differences without copying anything.
-
-Usage
-    python applications/figures/publish_figures.py --destination /path/to/figures
-    python applications/figures/publish_figures.py --destination /path/to/figures --check
-"""
+"""Copy the generated figures into the directory that holds the paper sources."""
 
 from __future__ import annotations
 

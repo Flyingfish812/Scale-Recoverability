@@ -1,17 +1,4 @@
-"""
-Wavelet-band error metrics for scale-resolved field reconstruction evaluation.
-
-This module is the **single authoritative implementation** of:
-    - Relative L2 error (rel_l2)
-    - Per-band direct/coherent errors
-    - S_full: contiguous recoverable scale level
-    - S_coh: POD-coherent subspace recoverability
-    - Three-layer error decomposition: E_trunc, E_pred, E_total
-    - Oracle audit table (rank sweep for band-wise representation sufficiency)
-
-Key references:
-    - S_full defined as contiguous bands with band_error ≤ τ, counting from A4 downward
-"""
+"""Wavelet-band error metrics for scale-resolved field reconstruction evaluation."""
 
 from __future__ import annotations
 
@@ -45,15 +32,7 @@ def band_error(
     pred_band: np.ndarray,
     eps: float = EPS,
 ) -> float:
-    """Per-band relative L2 error.
-
-    Args:
-        target_band: Ground truth band component (2D).
-        pred_band: Predicted/reconstructed band component (2D).
-
-    Returns:
-        ‖pred − target‖₂ / ‖target‖₂
-    """
+    """Per-band relative L2 error."""
     return rel_l2(pred_band, target_band, eps=eps)
 
 
@@ -64,14 +43,7 @@ def band_errors_all(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> dict[str, float]:
-    """Compute per-band relative L2 errors for all 5 bands.
-
-    Args:
-        target: Ground truth 2D field (H, W). pred: Predicted 2D field (H, W). wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        Dict: {'A4': 0.012, 'W4': 0.034, 'W3': 0.056, 'W2': 0.089, 'W1': 0.123}
-    """
+    """Compute per-band relative L2 errors for all 5 bands."""
     target_bands = decompose_field_2d(target, wavelet, level, mode)
     pred_bands = decompose_field_2d(pred, wavelet, level, mode)
     return {
@@ -86,15 +58,7 @@ def contiguous_recoverable_index(
     errors_coarse_to_fine: np.ndarray,
     tau: float = TAU_DEFAULT,
 ) -> int:
-    """Count how many bands (from coarsest A4 downward) satisfy error ≤ τ.
-
-    Args:
-        errors_coarse_to_fine: Array of 5 band errors [A4, W4, W3, W2, W1]. tau: Error threshold.
-
-    Returns:
-        Integer 0–5: number of contiguous recoverable bands.
-        0 = no band recoverable, 5 = all bands recoverable.
-    """
+    """Count how many bands (from coarsest A4 downward) satisfy error ≤ τ."""
     arr = np.asarray(errors_coarse_to_fine, dtype=np.float64)
     out = 0
     for i, v in enumerate(arr, start=1):
@@ -113,17 +77,7 @@ def compute_S_full(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> int:
-    """Compute S_full: contiguous recoverable scale level.
-
-    S_full ∈ {0, 1, 2, 3, 4, 5}.
-    0 = no band recoverable; 5 = all 5 bands (A4..W1) recoverable.
-
-    Args:
-        target: Ground truth 2D field. pred: Predicted 2D field. tau: Error threshold for band recoverability. wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        S_full value.
-    """
+    """Compute S_full: contiguous recoverable scale level."""
     errors = band_errors_all(target, pred, wavelet, level, mode)
     err_arr = np.array([errors[b] for b in BANDS_CF])
     return contiguous_recoverable_index(err_arr, tau)
@@ -140,18 +94,7 @@ def compute_S_coh(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> int:
-    """Compute S_coh: recoverable scale level within POD-coherent subspace.
-
-    Projects both target and prediction onto each band's POD subspace, then computes band errors in the projected space. The basis in ``band_pod_models`` is fitted to the same field the count refers to.
-
-    Args:
-        target: Ground truth 2D field. pred: Predicted 2D field. band_pod_models: Dict from band_pod_fit:
-            {band: {'mean': ndarray, 'basis': ndarray}}.
-        tau: Error threshold. wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        S_coh value ∈ {0..5}.
-    """
+    """Compute S_coh: recoverable scale level within POD-coherent subspace."""
     target_bands = decompose_field_2d(target, wavelet, level, mode)
     pred_bands = decompose_field_2d(pred, wavelet, level, mode)
 
@@ -189,33 +132,7 @@ def band_error_decomposition(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> dict[str, dict[str, float]]:
-    """Split the band-wise reconstruction error into a representation part
-    and an estimation part.
-
-    The reconstruction error decomposes exactly as
-
-        u - û = (u - u_ref) + (u_ref - û)
-
-    and this function evaluates the norm of each term inside every wavelet band. All three terms use the **same** denominator, ‖W_b(u)‖₂:
-
-        total(b)      = ‖W_b(u) − W_b(û)‖₂      / ‖W_b(u)‖₂
-        truncation(b) = ‖W_b(u) − W_b(u_ref)‖₂  / ‖W_b(u)‖₂
-        prediction(b) = ‖W_b(u_ref) − W_b(û)‖₂  / ‖W_b(u)‖₂
-
-    With a shared denominator the decomposition is consistent with the triangle inequality, band by band:
-
-        total(b) ≤ truncation(b) + prediction(b)
-
-    Normalising the prediction term by ‖W_b(u_ref)‖₂ instead (an earlier variant of this analysis) breaks that inequality, so it is not used.
-
-    Args:
-        target: Ground-truth field u. pred: Reconstructed field û. reference: Representation reference u_ref (here the rank-r POD
-            truncation of the same field).
-        wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        ``{band: {"total": …, "truncation": …, "prediction": …}}`` for the bands A4, W4, W3, W2, W1 (coarse to fine).
-    """
+    """Split the band-wise reconstruction error into a representation part and an estimation part."""
     target_bands = decompose_field_2d(target, wavelet, level, mode)
     pred_bands = decompose_field_2d(pred, wavelet, level, mode)
     ref_bands = decompose_field_2d(reference, wavelet, level, mode)
@@ -238,14 +155,7 @@ def global_error(
     pred: np.ndarray,
     eps: float = EPS,
 ) -> float:
-    """Global error ratio (GER) of a reconstruction.
-
-    Defined on the **full state** (all components stacked), which is the convention used for the reported GER throughout the paper:
-
-        GER = ‖u − û‖₂ / ‖u‖₂
-
-    Scale-resolved quantities (band errors, S_full, S_coh) are evaluated on the streamwise component alone; see the paper's Methods for the rationale.
-    """
+    """Global error ratio (GER) of a reconstruction."""
     return rel_l2(pred, target, eps=eps)
 
 
@@ -260,18 +170,7 @@ def compute_oracle_audit_table(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> dict[int, dict[str, float]]:
-    """Compute per-band oracle truncation errors for multiple POD ranks.
-
-    This answers: "What rank is needed for each band's E_trunc < τ/5?"
-
-    Args:
-        target_fields: Array of shape (N, H, W) — single-channel, or (N, H, W, C) — multi-channel.
-        pod_basis_flat: POD basis, shape (max_rank, D) where D = H*W (*C if multi-channel).
-        pod_mean_flat: POD mean, shape (D,). ranks: List of truncation ranks to evaluate. wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        {rank: {'A4': max_E_trunc, 'W4': ..., 'W3': ..., 'W2': ..., 'W1': ...}}
-    """
+    """Compute per-band oracle truncation errors for multiple POD ranks."""
     mean = np.asarray(pod_mean_flat, dtype=np.float64).ravel()
     basis = np.asarray(pod_basis_flat, dtype=np.float64)
     N = target_fields.shape[0]

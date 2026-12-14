@@ -1,13 +1,4 @@
-"""Gappy POD rank-constraint tests.
-
-The rank is selected on validation data within a cap. The paper caps it by the
-number of *scalar observations*, r <= m_obs = 2M (each sensor location provides
-two velocity components); the earlier sweep capped it by the number of sensor
-*locations*, r <= M. Both conventions are exercised here.
-
-Regression: a fixed rank=32 degrades when the cap lies below 32
-(gappy_ger_m20: 0.078→0.033).
-"""
+"""Gappy POD rank-constraint tests."""
 
 import numpy as np
 import pytest
@@ -21,14 +12,7 @@ def scalar_cap(M):
 
 
 def select_gappy_rank(M, candidate_ranks, val_scores, cap=None):
-    """Select the rank on validation data within a cap.
-
-    ``cap`` maps M to the upper bound; it defaults to the paper's rule
-    (``scalar_cap``). Pass ``cap=lambda m: m`` for the older sensor-location
-    convention. Candidates above the cap are clamped and deduplicated, then the smallest validation error wins.
-
-    Returns: (rank, trace), where trace is the clamped candidate set (traceable).
-    """
+    """Select the rank on validation data within a cap."""
     cap = cap or scalar_cap
     limit = int(cap(M))
     clamped = [min(r, limit) for r in candidate_ranks]

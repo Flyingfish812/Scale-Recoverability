@@ -1,20 +1,4 @@
-"""One failure protocol, recomputed end to end, so prose and table cannot diverge.
-
-The failure rate, the two AUCs, the cross-validated increment and the permutation
-test all describe one experiment, and they agree only if they are read off the same
-rows of the threshold sweep. Reading them from different rows is how a quoted
-increment ends up disagreeing with the table printed beside it.
-
-This producer fixes one protocol and reports everything from it:
-
-    acceptance threshold   0.005 of the global error, the widest accepted set
-    folds                  grouped by physical snapshot, five folds, frozen digest
-    baseline               the same logistic model on the global error alone
-    null                   failure labels permuted within a snapshot, 200 draws
-
-Output: artifacts/statistics/failure_protocol.json
-Usage:  python -m applications.statistics.failure_protocol
-"""
+"""One failure protocol, recomputed end to end, so prose and table cannot diverge."""
 
 from __future__ import annotations
 
@@ -50,6 +34,10 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--stride", type=int, default=2)
     parser.add_argument("--rdb-stride", type=int, default=5)
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="restrict the wake arms to these estimators "
+                             "(the dam-break arms are unaffected); used to "
+                             "recompute the statistics without VCNN")
     args = parser.parse_args()
 
     started = time.time()
@@ -60,11 +48,6 @@ def main() -> int:
                                     "(snapshot // 101 frames)",
                    "auc_rule": "reported only when the positives clear the stated "
                                "minimum, in total and in every fold",
-                   # Two conditions, and on this grid only the second binds: at
-                   # 0.005 every target already has >= 1009 accepted rows, but the
-                   # dam-break volume has no failure there and upper circulation has
-                   # none either, so a smaller threshold would give a single-class
-                   # target and no AUC at all.
                    "acceptance_rule": "the smallest threshold in "
                                       f"{list(THRESHOLDS)} that leaves at least "
                                       f"{MIN_ACCEPTED} accepted reconstructions for "
@@ -92,6 +75,9 @@ def main() -> int:
     for dataset in args.datasets:
         stride = args.stride if dataset == "nc" else args.rdb_stride
         specs = collect(dataset, stride)
+        if args.models and dataset == "nc":
+            allowed = {name.lower() for name in args.models}
+            specs = [spec for spec in specs if spec[3].lower() in allowed]
         if not specs:
             print(f"  {dataset}: no runs")
             continue
@@ -130,10 +116,6 @@ def main() -> int:
                 "fold_manifest_sha256": row.get("fold_manifest_sha256"),
                 "n_groups": row.get("n_groups"),
                 "tolerance_used_for_failure": row.get("tolerance"),
-                # The groove is ordered tolerance-first, so the row that survives the
-                # acceptance filter is the *tightest* task tolerance, not the loosest.
-                # Labelling it with max(TOLERANCES) used to report a 2 % failure rate
-                # as if it were the 10 % one.
                 "tolerances_swept": list(TOLERANCES),
                 "tolerance_sweep": {f"{key}": {"n_accepted": value.get("n_accepted"),
                                                "failure_rate": value.get("failure_rate")}

@@ -1,8 +1,4 @@
-"""
-POD Oracle reconstruction — theoretical lower bound for any POD-based method.
-
-Given a POD basis and a target field, the oracle reconstructs the field by projecting onto the truncated basis. This gives the best possible reconstruction achievable with the given rank.
-"""
+"""POD Oracle reconstruction — theoretical lower bound for any POD-based method."""
 
 from __future__ import annotations
 
@@ -17,16 +13,7 @@ def truncation_reference_reconstruct(
     mean: np.ndarray | None = None,
     spatial_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    """Oracle reconstruction: project field onto POD basis, then reconstruct.
-
-    This is the theoretical lower bound — no model can do better than this for a given POD basis and rank.
-
-    Args:
-        field: (H, W) or (D,) ground truth field. basis: (r, D) POD spatial basis. mean: (D,) ensemble mean. spatial_shape: (H, W) for output reshaping.
-
-    Returns:
-        Oracle-reconstructed field.
-    """
+    """Oracle reconstruction: project field onto POD basis, then reconstruct."""
     coeff = project_to_pod(field, basis, mean)
     return reconstruct_from_pod(coeff, basis, mean, spatial_shape)
 
@@ -37,14 +24,7 @@ def truncation_reference_batch(
     mean: np.ndarray | None = None,
     spatial_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    """Batch oracle reconstruction for multiple fields.
-
-    Args:
-        fields: (N, H, W) or (N, D) array of fields. basis: (r, D) POD basis. mean: (D,) mean. spatial_shape: (H, W).
-
-    Returns:
-        (N, H, W) or (N, D) oracle reconstructions.
-    """
+    """Batch oracle reconstruction for multiple fields."""
     N = fields.shape[0]
     if fields.ndim == 3:
         D = fields.shape[1] * fields.shape[2]

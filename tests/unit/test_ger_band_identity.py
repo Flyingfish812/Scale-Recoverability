@@ -1,10 +1,4 @@
-"""GER band-identity tests.
-
-Verifies: GER² = Σ_b ω_b E_direct(b)²
-    GER         = ‖u−û‖₂ / ‖u‖₂
-    ω_b         = ‖W_b u‖₂² / ‖u‖₂²   (band energy fraction)
-    E_direct(b) = ‖W_b(u−û)‖₂ / ‖W_b u‖₂
-"""
+"""GER band-identity tests."""
 
 import numpy as np
 import pytest

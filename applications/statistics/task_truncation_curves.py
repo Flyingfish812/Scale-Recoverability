@@ -1,45 +1,4 @@
-"""Task truncation curves: E_J(k) and E_J(k)/s_J for every live task, with an interval.
-
-This is the join the new manuscript needs (F-03b, F-03c) and the old one never
-printed: for each task, the error of the task value computed on the cumulative
-band truncations k = 1..5, in physical units and divided by the frozen task scale
-s_J, together with the two stopping levels that a scale requirement is made of:
-
-    k_first   the smallest k whose error is inside the tolerance
-    k_stable  the smallest k from which every further level stays inside
-
-The two differ whenever the curve is not monotone, and the reference-field energy
-is the only quantity that has to be monotone (Q-06), so both are reported rather
-than one of them being chosen silently.
-
-One implementation of the curve
--------------------------------
-The per-level task matrix and the damage are the shared atoms in
-``features.metrics.truncation``; the frame set is the one declared by
-``applications.statistics.sufficiency_audit.DATASETS``. Nothing about how a
-truncation is built is written twice. As a defence against the two drifting
-apart, this producer recomputes the per-level mean damage and compares it with
-``sufficiency_audit.json``; a mismatch fails the run instead of producing a
-second, quietly different set of curves.
-
-Tasks
------
-Only tasks whose registry role is live enter the artifact. The retired RDB tasks
-(front radius X-01, front gradient) and the appendix-only one (X-03) are listed in
-``excluded_tasks`` with the reason, so a reader can see they were considered
-rather than forgotten.
-
-Inputs
-    data/{cylinder2d_q1,rdb_h5}.npy, the POD bundles, configs/tasks.yaml,
-    artifacts/statistics/temporal_dependence.json (block length),
-    artifacts/statistics/sufficiency_audit.json (cross-check)
-Output
-    artifacts/statistics/task_truncation_curves.json
-
-Usage
-    python -m applications.statistics.task_truncation_curves
-    python -m applications.statistics.task_truncation_curves --datasets nc
-"""
+"""Task truncation curves: E_J(k) and E_J(k)/s_J for every live task, with an interval."""
 
 from __future__ import annotations
 
@@ -87,16 +46,8 @@ TEMPORAL = ROOT / "artifacts" / "statistics" / "temporal_dependence.json"
 TASKS = ROOT / "configs" / "tasks.yaml"
 SCALES = ROOT / "configs" / "task_scales.json"
 
-# : The frozen scale belongs to a fit set, so the NC curves have one per training
-# : seed. The curves are drawn over the whole series, which no single seed owns, so
-# : the seed-0 contract is used and the spread over the three seeds is reported
-# : beside it rather than being left for a reader to discover.
 NC_SCALE_SEED = "nc_seed0"
 
-# : Interval settings. The block length is the one already derived from the
-# : vortex-shedding period in temporal_dependence.json; it is *not* reused for the
-# : radial dam break, which has no period estimate of its own, so that dataset
-# : reports a snapshot-cluster interval and says so.
 N_RESAMPLES = 2000
 BOOTSTRAP_SEED = 20260806
 CI_LEVEL = 95.0
@@ -152,14 +103,18 @@ def interval(samples: np.ndarray, block_len: int) -> dict:
     }
 
 
-def frozen_scales(dataset: str, tasks: list[str]) -> tuple[dict[str, float], dict[str, list]]:
-    """The contractual s_J per task, plus the spread across the NC fit sets.
+def quantiles(samples: np.ndarray) -> dict:
+    """Median and quartiles over snapshots, on the same per-level samples."""
+    return {
+        "median": float(np.median(samples)),
+        "q25": float(np.quantile(samples, 0.25)),
+        "q75": float(np.quantile(samples, 0.75)),
+        "n_snapshots": int(samples.size),
+    }
 
-    The rule in the contract is that s_J is the spread of the task over the *fit*
-    frames and is fixed before any test error is seen. Recomputing it over the
-    whole series would put test frames into the denominator, which is the drift
-    Q-01f exists to catch.
-    """
+
+def frozen_scales(dataset: str, tasks: list[str]) -> tuple[dict[str, float], dict[str, list]]:
+    """The contractual s_J per task, plus the spread across the NC fit sets."""
     payload = json.loads(SCALES.read_text())
     if dataset == "nc":
         scales = {task: float(payload["nc"][NC_SCALE_SEED][task]["sJ"]) for task in tasks}
@@ -197,9 +152,6 @@ def dataset_curves(dataset: str, spec: dict) -> dict:
     local_scale = task_scale(full)
     scales, scale_note = frozen_scales(dataset, names)
     frozen = np.asarray([scales[task] for task in names], dtype=np.float64)
-    # The reported damage uses the frozen denominator. The audit's stored damage
-    # uses its own local one, so the comparison below is made on that basis and the
-    # two denominators are kept apart instead of being silently mixed.
     damage = normalised_damage(values, frozen)
     damage_local = normalised_damage(values, local_scale)
     # |J_k - J_full| in physical units, for a reader who wants the raw error too.
@@ -214,6 +166,8 @@ def dataset_curves(dataset: str, spec: dict) -> dict:
                 "k": level_index + 1,
                 "e_absolute": interval(absolute[:, level_index, column], rows),
                 "e_normalised": interval(damage[:, level_index, column], rows),
+                "e_normalised_quantiles": quantiles(
+                    damage[:, level_index, column]),
             })
         # k_first and k_stable describe a whole curve, snapshot by snapshot; they
         # are aggregated afterwards rather than being read off a single level.
@@ -255,12 +209,7 @@ def dataset_curves(dataset: str, spec: dict) -> dict:
 
 
 def cross_check(payload: dict) -> list[dict]:
-    """Do the level means here agree with the audit that stores them?
-
-    Two producers now derive the same per-level mean damage. This is the cheap
-    way to keep them from drifting: if they ever disagree the numbers are not
-    both true, and the run fails instead of publishing whichever came last.
-    """
+    """Do the level means here agree with the audit that stores them?"""
     if not AUDIT.exists():
         return [{"dataset": "*", "status": "SKIP", "detail": "no sufficiency audit to compare"}]
     audit = json.loads(AUDIT.read_text())["datasets"]
@@ -283,9 +232,6 @@ def cross_check(payload: dict) -> list[dict]:
                 rows.append({"dataset": dataset, "task": task, "level": level_entry["level"],
                              "status": "PASS" if difference < 1e-9 else "FAIL",
                              "detail": f"|difference| {difference:.3e}"})
-            # The audit's own stopping level is the first level inside the
-            # tolerance; if the two definitions ever drift apart, one of the two
-            # artifacts is describing a different rule.
             for tolerance in TOLERANCES:
                 key = f"tol{tolerance}"
                 reference_row = reference.get(task, {}).get(key, {})
@@ -313,11 +259,15 @@ def main() -> int:
     payload = {
         "description": ("task value on every cumulative band truncation, in physical "
                         "units and divided by the frozen task scale s_J, with a "
-                        "percentile interval of the mean over snapshots"),
+                        "median and quartiles plus a percentile interval of the "
+                        "mean over snapshots"),
         "config": {"wavelet": DEFAULT_WAVELET, "level": DEFAULT_LEVEL,
                    "mode": DEFAULT_MODE, "datasets": list(args.datasets),
                    "levels": list(LEVELS), "tolerances": list(TOLERANCES),
-                   "aggregation": "task value per snapshot, then percentile interval of the mean"},
+                   "aggregation": "task value per snapshot, then median and "
+                                  "quartiles (e_normalised_quantiles) and the "
+                                  "percentile interval of the mean "
+                                  "(e_normalised)"},
         "convention": {
             "levels": list(LEVELS),
             "damage": "|J_k - J_full| / s_J, s_J = std of the task over snapshots "

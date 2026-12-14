@@ -1,15 +1,4 @@
-"""Band-wise error decomposition and global error ratio.
-
-Checks the identity behind the decomposition,
-
-    u - û = (u - u_ref) + (u_ref - û),
-
-together with the two properties the paper relies on:
-
-1. all three band-wise terms share the denominator ‖W_b(u)‖;
-2. the decomposition satisfies the triangle inequality band by band,
-   total(b) ≤ truncation(b) + prediction(b).
-"""
+"""Band-wise error decomposition and global error ratio."""
 
 import numpy as np
 import pytest

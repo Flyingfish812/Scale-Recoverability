@@ -1,20 +1,4 @@
-"""The two truncation curves side by side: the field's, and the reconstruction's.
-
-The marginal-gain table measures task risk on reconstructions, and the truncation
-curve measures it on the reference field. Those are two different functions of k and
-the paper was quoting one under the title of the other:
-
-    R_true(k) = mean_frames [ (J(P_k u) - J(u))^2 ] / s_J^2      depends on the field
-    R_pred(k) = mean_frames [ (J(P_k u_hat) - J(u))^2 ] / s_J^2  depends on the sensor
-                                                                 budget and estimator
-
-Both are computed here on the same test frames, the same five cumulative levels, the
-same live tasks and the same frozen s_J, so the difference between them is the value
-the reconstruction keeps at each level rather than a change of protocol.
-
-Output: artifacts/statistics/truncation_truth_vs_pred.json
-Usage:  python -m applications.statistics.truncation_truth_vs_pred
-"""
+"""The two truncation curves side by side: the field's, and the reconstruction's."""
 
 from __future__ import annotations
 

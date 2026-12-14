@@ -1,24 +1,4 @@
-"""Per-cell means of the sensor sweep, and the noise comparison at the top budget.
-
-Supplementary Fig. S6 draws one point per (estimator, sensor count, noise level)
-cell: the mean scale count, the mean global error, and the per-band errors with and
-without noise. Every one of those is an average over the reconstructions in that
-cell, so it is a statistic and it is computed here, once, from the band-error
-records. The figure reads the two files below and draws them.
-
-The second file is not a drawing input: the noise paragraph of Section 4.3.2 quotes
-these per-estimator numbers, so they are stored next to the data rather than typed
-into the prose.
-
-Inputs
-    artifacts/statistics/band_error_records.json
-Output
-    artifacts/statistics/budget_cells.json        one row per cell
-    artifacts/statistics/noise_band_summary.json  quiet/noisy comparison at the top
-
-Usage
-    python -m applications.statistics.budget_cells
-"""
+"""Per-cell means of the sensor sweep, and the noise comparison at the top budget."""
 
 from __future__ import annotations
 

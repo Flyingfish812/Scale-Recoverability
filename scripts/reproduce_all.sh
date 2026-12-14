@@ -28,8 +28,7 @@ fi
 echo "      data/cylinder2d_q1.npy OK"
 
 echo "[2/5] checking the trained runs"
-conda run -n "$ENV_NAME" python applications/pipelines/03_train_estimators.py --check \
-    --models mlp ridge vcnn
+conda run -n "$ENV_NAME" python applications/pipelines/03_train_estimators.py --check
 
 echo "[3/5] computing the statistics"
 conda run -n "$ENV_NAME" python applications/pipelines/04_compute_statistics.py

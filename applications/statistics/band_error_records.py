@@ -1,26 +1,4 @@
-"""Full band-error record set: every configuration, every test snapshot.
-
-Extends the 50-snapshot sample of ``band_error_decomposition`` to all 300 test snapshots of each training run, which is what the cross-model figures and the cross-model scale-recoverability means are built from.
-
-For each record the module reports, band by band,
-
-    total(b)      = ‖W_b(u) − W_b(û)‖₂      / ‖W_b(u)‖₂
-    truncation(b) = ‖W_b(u) − W_b(u_ref)‖₂  / ‖W_b(u)‖₂
-    prediction(b) = ‖W_b(u_ref) − W_b(û)‖₂  / ‖W_b(u)‖₂
-
-together with the global error of the reconstruction and of the rank-r POD truncation, both on the full two-component state, and the index S_full computed on the streamwise component. Fields are in physical units.
-
-Because the truncation reference depends only on (training run, snapshot), it is computed once per run and reused across the M x sigma grid.
-
-Inputs
-    data/cylinder2d_q1.npy, artifacts/pod_bases/..., artifacts/<estimator runs>/
-Output
-    artifacts/statistics/band_error_records.json
-
-Usage
-    python -m applications.statistics.band_error_records --jobs 9
-    python -m applications.statistics.band_error_records --verify
-"""
+"""Full band-error record set: every configuration, every test snapshot."""
 
 from __future__ import annotations
 
@@ -158,10 +136,7 @@ def main() -> int:
 
 
 def verify(records: list[dict]) -> int:
-    """Compare the band-wise terms with the reference values of the paper.
-
-    The baseline stores three training runs in row blocks ordered [seed0, seed101, seed202] and leaves the seed column at zero.
-    """
+    """Compare the band-wise terms with the reference values of the paper."""
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
     rows = baseline["results"] if isinstance(baseline, dict) else baseline
     expected: dict[tuple, list[dict]] = {}

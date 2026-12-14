@@ -1,8 +1,4 @@
-"""
-Global constants used across the Luna project.
-
-All band ordering, wavelet parameters, and numerical tolerances are defined here as the single source of truth.
-"""
+"""Global constants used across the Luna project."""
 
 from __future__ import annotations
 

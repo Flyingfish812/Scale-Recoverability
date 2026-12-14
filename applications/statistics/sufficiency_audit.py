@@ -1,42 +1,4 @@
-"""Experiment 1 and 2 of the necessity program, on reference fields only.
-
-No reconstructor is involved anywhere in this script.
-
-Experiment 1 - the physical sufficiency scale
-    Truncate each reference field band by band, A4, A4+W4, A4+W4+W3, ..., and recompute
-    several physical quantities at every level. For each quantity this gives
-
-        E_J(k) = |J(u_k) - J(u)| ,
-
-    the damage that discarding everything finer than level k does to the quantity itself.
-    The sufficiency level k*(snapshot) is the coarsest level whose damage stays inside a
-    tolerance, and the questions are whether k* differs between quantities, whether it
-    differs from the 99 % energy scale, and whether it varies with the flow state.
-
-Experiment 2 - does a task that needs fine scales also need them reconstructed?
-    With X_k = the truncated field, two predictors of the full-field quantity J(u) are
-    compared on held-out time blocks:
-
-        truncation   J(X_k) itself, no learning
-        information  E[J(u) | X_k] estimated from X_k by ridge, quadratic and MLP
-                     regressors
-
-    If the second is much better than the first, the coarse field already determines the
-    quantity, so the fine scales need not be represented - they only need their effect
-    on the quantity accounted for.
-
-Both use the same fixed model classes at every level, so the comparison across k is
-capacity matched. Time blocks are contiguous, and every score is out of sample.
-
-Inputs
-    data/cylinder2d_q1.npy, data/rdb_h5.npy
-    artifacts/pod_bases/{cylinder2d_q1,rdb_h5}/pod_base_bundle.npz
-Output
-    artifacts/statistics/sufficiency_audit.json
-
-Usage
-    python -m applications.statistics.sufficiency_audit
-"""
+"""Experiment 1 and 2 of the necessity program, on reference fields only."""
 
 from __future__ import annotations
 
@@ -74,11 +36,6 @@ TOLERANCES = (0.01, 0.05)
 # ── physical quantities ──────────────────────────────────────────
 
 
-# : Quantities whose claim has been withdrawn. They are still computed, because the
-# physics is real, but no analysis and no artifact may carry them: X-11 (peak
-# vorticity at 1 %) sits below the rank-128 representation error, X-01 (front
-# radius) is identically 72 on every frame, and X-03 (maximum gradient) is a
-# one-pixel effect that a two-pixel smoothing removes.
 RETIRED_QUANTITIES = {"peak_vorticity": "X-11", "front_radius": "X-01",
                       "max_gradient": "X-03", "front_gradient": "X-03"}
 
@@ -301,9 +258,6 @@ def main() -> int:
                                                ("quadratic", quadratic),
                                                ("mlp", quadratic)):
                         if model_name == "ridge":
-                            # plain least squares: with alpha far below the smallest
-                            # singular value sklearn's normal-equation solver loses all
-                            # its digits, so the linear model is solved directly
                             shift = design[train].mean(axis=0)
                             target_shift = target[train].mean()
                             weight = np.linalg.lstsq(design[train] - shift,

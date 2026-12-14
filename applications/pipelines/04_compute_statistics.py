@@ -1,27 +1,4 @@
-"""Produce every statistic the paper reports.
-
-Each producer in ``applications/statistics`` writes one artifact under ``artifacts/statistics``; this module runs them in dependency order so that the whole statistics layer can be rebuilt with one command. Producers are independent Python programs, so a failure is reported but does not stop the remaining steps, and the exit status of the whole run is non-zero if any of them
-failed.
-
-Prerequisites
-    trained runs under artifacts/ (see applications/pipelines/03_train_estimators.py)
-    the POD bases under artifacts/pod_bases/
-             (see applications/pipelines/02_build_pod_bases.py)
-
-Pipeline
-    previous  applications/pipelines/03_train_estimators.py this step writes artifacts/statistics/
-    next      applications/pipelines/05_make_figures.py
-
-Outputs
-    artifacts/statistics/*.json  (one file per producer, see the docstrings)
-    artifacts/statistics/sensor_family/*.csv
-
-Usage
-    python applications/pipelines/04_compute_statistics.py
-    python applications/pipelines/04_compute_statistics.py --only band_error_decomposition
-    python applications/pipelines/04_compute_statistics.py --list
-    python applications/pipelines/04_compute_statistics.py --sequential
-"""
+"""Produce every statistic the paper reports."""
 
 from __future__ import annotations
 
@@ -40,69 +17,42 @@ if str(ROOT) not in sys.path:
 from luna.core.progress import track  # noqa: E402
 
 PRODUCERS = [
-    "applications.statistics.analytical_benchmark",
-    "applications.statistics.band_denominator_check",
     "applications.statistics.band_energy_quantiles",
-    "applications.statistics.band_error_correlation",
     "applications.statistics.band_error_decomposition",
     "applications.statistics.band_error_records",
-    "applications.statistics.band_pod_energy_sensitivity",
     "applications.statistics.band_structure_panels",
     "applications.statistics.blocked_holdout",
-    "applications.statistics.blocked_task_error",
-    "applications.statistics.boundary_protocol_check",
     "applications.statistics.boundary_sensitivity",
     "applications.statistics.budget_cells",
-    "applications.statistics.budget_selection",
-    "applications.statistics.equal_ger_pairs",
-    "applications.statistics.excess_error_recompute",
+    "applications.statistics.component_contrast",
     "applications.statistics.failure_ger_u_control",
     "applications.statistics.failure_protocol",
-    "applications.statistics.fourier_band_baseline",
-    "applications.statistics.full_domain_check",
-    "applications.statistics.ga_case_search",
-    "applications.statistics.ger_band_correlation",
     "applications.statistics.level_sensitivity",
     "applications.statistics.linear_band_attribution",
-    "applications.statistics.low_ger_analysis",
-    "applications.statistics.marginal_gain",
     "applications.statistics.marginal_gain_interval",
+    "applications.statistics.marginal_gain_mechanism",
     "applications.statistics.mode_scale_energy",
-    "applications.statistics.noise_propagation",
-    "applications.statistics.paired_model_comparison",
+    "applications.statistics.paired_task_error",
     "applications.statistics.physical_case_panels",
-    "applications.statistics.protocol_fix_audit",
+    "applications.statistics.truncation_reference_audit",
     "applications.statistics.rank_reference_estimator_frames",
-    "applications.statistics.rank_scan_summary",
-    "applications.statistics.representation_task_error",
-    "applications.statistics.same_snapshot_pairs",
     "applications.statistics.scale_conditioned_failure",
-    "applications.statistics.scoh_vs_sfull",
-    "applications.statistics.seed_stability",
-    "applications.statistics.sensor_family_summary",
-    "applications.statistics.sensor_noise_phase",
+    "applications.statistics.temporal_dependence",
     "applications.statistics.state_scale_requirement",
     "applications.statistics.statistical_unit_check",
     "applications.statistics.sufficiency_audit",
     "applications.statistics.task_error_algebra",
     "applications.statistics.task_failure_check",
     "applications.statistics.task_truncation_curves",
-    "applications.statistics.temporal_dependence",
-    "applications.statistics.three_paths",
     "applications.statistics.threshold_sensitivity",
-    "applications.statistics.tolerance_ladder",
     "applications.statistics.transform_symmetry_check",
-    "applications.statistics.truncation_reference_audit",
     "applications.statistics.truncation_truth_vs_pred",
     "applications.statistics.wavelet_family_sensitivity",
-    "applications.statistics.within_config_physics_bootstrap",
 ]
 
 # : Producers that evaluate one configuration per worker accept a worker count;
 # : passing it keeps the reproduction within minutes instead of hours.
 WORKER_FLAG = {
-    "applications.statistics.paired_model_comparison": "--jobs",
-    "applications.statistics.scoh_vs_sfull": "--jobs",
     "applications.statistics.failure_ger_u_control": "--jobs",
 }
 

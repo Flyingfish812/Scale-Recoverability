@@ -1,7 +1,4 @@
-"""Ridge closed-form solution tests.
-
-Verifies: the closed form (normal equations, unregularized bias) matches sklearn Ridge under the same standardization; repeated runs are deterministic.
-"""
+"""Ridge closed-form solution tests."""
 
 import numpy as np
 import pytest

@@ -1,32 +1,4 @@
-"""Signed per-band contributions to a linear task error, and how much they cancel.
-
-For a linear functional J, the error of the task decomposes exactly over the bands:
-
-    Delta J = J(u) - J(u_hat) = J(u - u_hat) = sum_b J(P_b (u - u_hat)) = sum_b c_b
-
-That identity is the whole point: it turns "the field error is in the fine bands"
-into "this band moved the task by this much, in this direction", and it can be
-checked to round-off instead of argued about. It also gives the cancellation
-coefficient
-
-    kappa = |sum_b c_b| / sum_b |c_b|,
-
-which is 1 when every band pushes the task the same way and near 0 when the bands
-cancel. The submitted paper reported kappa near 0.61 on one wake task; it is a
-post-hoc diagnostic of the error field, not a predictor.
-
-Nonlinear tasks are excluded rather than approximated: for those, sum_b J(P_b e) is
-not Delta J, and writing it as if it were would be the same class of error this
-module exists to catch. They are listed in ``excluded`` with the reason.
-
-Inputs
-    one stored reconstruction per dataset (the budget cell named in ``CASES``)
-Output
-    artifacts/statistics/linear_band_attribution.json
-
-Usage
-    python -m applications.statistics.linear_band_attribution
-"""
+"""Signed per-band contributions to a linear task error, and how much they cancel."""
 
 from __future__ import annotations
 
@@ -142,11 +114,6 @@ def dataset_rows(dataset: str) -> dict:
         kappa = np.where(usable, np.abs(total) / np.maximum(magnitude, 1e-30), np.nan)
         contribution = {band: float(np.mean(entry["bands"][band])) for band in BANDS}
         pooled = float(sum(abs(value) for value in contribution.values())) or 1.0
-        # One frame, kept whole. The per-band means below are a population summary:
-        # their sum is the mean of Delta J, not the Delta J of any frame, so a figure
-        # that stacks them cannot claim the stack ends at a single task error. The
-        # representative frame is the one whose |Delta J| is closest to the median,
-        # and on it the five contributions sum to Delta J exactly.
         magnitude_delta = np.abs(delta)
         usable_delta = magnitude_delta > 1e-14
         candidate = np.where(usable_delta, magnitude_delta, np.inf)
@@ -190,20 +157,12 @@ def dataset_rows(dataset: str) -> dict:
 
 
 def load_fields(spec: dict) -> tuple[np.ndarray, np.ndarray]:
-    """Truth and reconstruction, in physical units and in the stored order.
-
-    The payload stores channels first and the array on disk stores them last, so the
-    reconstruction is transposed here; a silent broadcasting failure would otherwise
-    subtract the wrong axes.
-    """
+    """Truth and reconstruction, in physical units and in the stored order."""
     data = np.load(str(spec["data"]), mmap_mode="r")
     with np.load(spec["payload"], allow_pickle=True) as payload:
         indices = np.asarray(payload["test_indices"])
         prediction = np.asarray(payload["output_nchw"], dtype=np.float64)
     truth = np.asarray(data[indices], dtype=np.float64)
-    # The stored payload is channels-first, the array on disk is channels-last. Both
-    # have the same number of channels, so the test has to compare the grid axes,
-    # not the channel count.
     if prediction.ndim == 4 and prediction.shape[2:] == truth.shape[1:3]:
         prediction = prediction.transpose(0, 2, 3, 1)
     if prediction.shape != truth.shape:
@@ -227,9 +186,6 @@ def main() -> int:
         "config": {"wavelet": DEFAULT_WAVELET, "level": DEFAULT_LEVEL,
                    "mode": DEFAULT_MODE, "linear_tasks": sorted(LINEAR),
                    "excluded_tasks": sorted(EXCLUDED),
-                   # The criterion is relative: the same absolute residual means
-                   # different things for a task of size 1e-2 and one of size 1e2, so
-                   # the gate divides by max |Delta J| before comparing.
                    "identity_tolerance_relative": IDENTITY_TOLERANCE,
                    "identity_tolerance_absolute": None,
                    "aggregation": "per-frame coefficient, then median and quartiles"},

@@ -1,8 +1,4 @@
-"""
-POD (Proper Orthogonal Decomposition) core operations.
-
-Provides SVD-based POD decomposition, projection, and reconstruction.
-"""
+"""POD (Proper Orthogonal Decomposition) core operations."""
 
 from __future__ import annotations
 
@@ -15,15 +11,7 @@ def compute_pod(
     energy_threshold: float | None = None,
     center: bool = True,
 ) -> dict[str, np.ndarray]:
-    """Compute POD decomposition of a field ensemble.
-
-    Args:
-        fields: Array of shape (N, H, W) or (N, D). rank: Number of modes to retain. If None, determined by energy_threshold. energy_threshold: Cumulative energy ratio (e.g. 0.999). center: If True, subtract the ensemble mean.
-
-    Returns:
-        Dict with keys:
-            'mean': (D,) mean field 'basis': (r, D) spatial modes (U) 'coefficients': (N, r) temporal coefficients (A) 'singular_values': (min(N,D),) all singular values 'energy_ratio': (min(N,D),) per-mode energy fraction 'cumulative_energy': (min(N,D),) cumulative energy
-    """
+    """Compute POD decomposition of a field ensemble."""
     # Flatten spatial dims
     if fields.ndim == 3:
         N, H, W = fields.shape
@@ -72,14 +60,7 @@ def project_to_pod(
     basis: np.ndarray,
     mean: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Project a field onto the POD basis to get coefficients.
-
-    Args:
-        field: (D,) or (H, W) field. basis: (r, D) POD basis. mean: (D,) ensemble mean.
-
-    Returns:
-        (r,) POD coefficients.
-    """
+    """Project a field onto the POD basis to get coefficients."""
     f = np.asarray(field, dtype=np.float64).ravel()
     m = np.asarray(mean, dtype=np.float64).ravel() if mean is not None else np.zeros_like(f)
     return basis @ (f - m)
@@ -91,14 +72,7 @@ def reconstruct_from_pod(
     mean: np.ndarray | None = None,
     spatial_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    """Reconstruct a field from POD coefficients.
-
-    Args:
-        coefficients: (r,) POD coefficients. basis: (r, D) POD basis. mean: (D,) ensemble mean. spatial_shape: If provided, reshape output to (H, W).
-
-    Returns:
-        Reconstructed field (D,) or (H, W).
-    """
+    """Reconstruct a field from POD coefficients."""
     c = np.asarray(coefficients, dtype=np.float64).ravel()
     m = np.asarray(mean, dtype=np.float64).ravel() if mean is not None else np.zeros(basis.shape[1])
     recon = basis.T @ c + m

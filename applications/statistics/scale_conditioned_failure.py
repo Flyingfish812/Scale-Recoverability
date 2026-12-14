@@ -1,18 +1,4 @@
-"""Failure rate conditioned on the reconstruction satisfying *every* band tolerance.
-
-The failure paragraph so far conditioned on one thing: the global relative error is
-below a threshold. A reader can reasonably answer "but you never asked the
-reconstruction to be acceptable band by band, so of course some tasks fail". This
-producer answers that directly: it keeps only the reconstructions whose five band
-errors are all within the band tolerance, i.e. those with the contiguous scale count
-S_full = 5, and recomputes the task failure rate on that subset.
-
-No retraining and no re-reconstruction: the rows are the same ones the failure
-protocol already builds, so the two numbers are comparable by construction.
-
-    conda run --no-capture-output -n sana python -m \
-        applications.statistics.scale_conditioned_failure
-"""
+"""Failure rate conditioned on the reconstruction satisfying *every* band tolerance."""
 
 from __future__ import annotations
 
@@ -62,6 +48,9 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--stride", type=int, default=2)
     parser.add_argument("--rdb-stride", type=int, default=5)
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="restrict the wake arms to these estimators; the "
+                             "dam-break arms are unaffected")
     args = parser.parse_args()
 
     started = time.time()
@@ -84,6 +73,9 @@ def main() -> int:
     for dataset in args.datasets:
         stride = args.stride if dataset == "nc" else args.rdb_stride
         specs = collect(dataset, stride)
+        if args.models and dataset == "nc":
+            allowed = {name.lower() for name in args.models}
+            specs = [spec for spec in specs if spec[3].lower() in allowed]
         if not specs:
             print(f"  {dataset}: no runs")
             continue

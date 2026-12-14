@@ -6,8 +6,8 @@
 # each one has to look like locally. Files land in git-ignored directories
 # (data/, masks*/, ...), so you can fetch and regenerate as much as you need.
 
-# The main-paper experiments run on the NC dataset; RDB and SST feed the
-# supplementary POD-rank checks.
+# The paper's experiments run on the NC and RDB arrays below; every other field
+# goes through the same pipeline.
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,15 +30,10 @@ echo "   Steps: download cylinder2d.nc from the page above, crop the spatial"
 echo "   domain to the 80x160 region used in the paper, and export it as"
 echo "   data/cylinder2d_q1.npy with shape (1501, 80, 160, 2)."
 echo ""
-echo "2) RDB — 2-D shallow-water radial dam break (used by the supplementary POD-rank checks)"
+echo "2) RDB — 2-D shallow-water radial dam break (128 x 128)"
 echo "   Raw source : PDEBench on DaRUS, DOI 10.18419/DARUS-2986"
 echo "   https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/darus-2986"
 echo "   File: 2D/shallow-water/2D_rdb_NA_NA.h5 (128 x 128)."
-echo ""
-echo "3) SST — weekly sea-surface temperature (used by the supplementary POD-rank checks)"
-echo "   Raw source : NOAA OISST, packaged in 'The Senseiver Dataset'"
-echo "   https://zenodo.org/records/8290040  (DOI 10.5281/zenodo.8290040)"
-echo "   File: sst_weekly.mat (180 x 360 weekly fields)."
 echo ""
 echo "After placing the arrays, run:"
 echo "  python applications/pipelines/01_prepare_data.py"

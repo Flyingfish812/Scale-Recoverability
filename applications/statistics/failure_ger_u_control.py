@@ -1,30 +1,4 @@
-"""Separate the component choice from the band decomposition in the failure AUC.
-
-The reported discrimination increment compares a logistic model fed the five band
-errors of the *streamwise* speed with the same model fed the *two-component*
-global error.  Two differences are tangled in that comparison: the baseline uses
-both velocity components, the band features use one, and only the second one is a
-statement about spatial scales.
-
-This module keeps the acceptance set, the fold rule, the logistic model and the
-five band features exactly as the failure protocol defines them, and adds the
-missing control: the streamwise global error ``GER_u``.  Three numbers then
-separate the two effects on the same rows.
-
-* ``ger_full`` -> ``ger_u``: what the component choice alone changes.
-* ``ger_u`` -> ``ger_u`` plus the five band errors: what the band decomposition
-  adds on top of the component-matched baseline.  This is the increment that can
-  be attributed to scale information.
-* ``ger_full`` plus the five band errors: the reported value, kept so that this
-  module reproduces ``failure_protocol.json`` before any new number is quoted.
-
-Only the wake is analysed: the dam-break state has a single channel, so there
-``ger_u`` and ``ger_full`` are the same number.
-
-Output
-------
-artifacts/statistics/failure_ger_u_control.json
-"""
+"""Separate the component choice from the band decomposition in the failure AUC."""
 
 from __future__ import annotations
 
@@ -70,13 +44,7 @@ ACCEPT_ALL = float("inf")
 
 
 def nc_targets(field: np.ndarray) -> dict[str, float]:
-    """The two live wake targets of the failure analysis.
-
-    ``field`` is ``(2, H, W)``: channel 0 streamwise, channel 1 transverse.  The
-    deficit is measured against the free-stream level of the first ten columns,
-    which differs from the paper's constant-free form by a constant and therefore
-    leaves the reconstruction error unchanged.
-    """
+    """The two live wake targets of the failure analysis."""
     u, v = field[0], field[1]
     rows, columns = NC_BOX
     upper_rows, upper_columns = NC_UPPER
@@ -89,11 +57,7 @@ def nc_targets(field: np.ndarray) -> dict[str, float]:
 
 
 def describe_run(spec: tuple) -> dict | None:
-    """One arm, with both global errors and the streamwise band errors kept.
-
-    Row construction follows ``task_failure_audit.describe_run``; the addition is
-    ``ger_u``, the streamwise-only relative error of the same reconstruction.
-    """
+    """One arm, with both global errors and the streamwise band errors kept."""
     dataset, _path, tag, model, sensors, sigma, seed, stride = spec
     if dataset != "nc":
         return None
@@ -168,10 +132,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--stride", type=int, default=2)
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="restrict the wake arms to these estimators")
     args = parser.parse_args(argv)
 
     started = time.time()
     specs = collect("nc", args.stride)
+    if args.models:
+        allowed = {name.lower() for name in args.models}
+        specs = [spec for spec in specs if spec[3].lower() in allowed]
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         runs = [r for r in pool.map(describe_run, specs) if r is not None]
     if not runs:
@@ -179,9 +148,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     table = build_table(runs, tolerance=max(TOLERANCES))
-    # ``build_table`` reads ``row['ger']``; the streamwise error is carried in the
-    # same slot for the second table so that every downstream statistic is the
-    # same function of a different error.
     table["ger_u"] = np.array([row["ger_u"] for run in runs for row in run["rows"]])
     table_u = build_table(with_error(runs, "ger_u"), tolerance=max(TOLERANCES))
     # The two tables differ only in the ``ger`` slot; the streamwise error is

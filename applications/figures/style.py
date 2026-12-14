@@ -1,35 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-style.py — one publication style for every data figure of the paper.
-
-The style is tied to the print template, not chosen per figure. The paper is
-built with ``elsarticle`` (``preprint, 12pt, numbers, a4paper``, single column),
-whose text block is 390.0 x 592.0 pt. A figure is drawn at the width it is
-printed at (``width=\\linewidth`` in the .tex, or a fraction of it), so one
-point in the canvas is one point on the page and every font size below is the
-size the reader sees. Nothing is shrunk behind our back.
-
-Design rules:
-  1. canvas width = fraction * TEXT_WIDTH_PT, so the embedded scale is 1.00;
-     ``save`` measures the written PDF and reports the scale it achieved;
-  2. fonts are final sizes: ticks 7.5 pt, axis labels 8.5 pt, legend 7 pt,
-     panel label 10 pt — all at or above the 7 pt floor for figure text;
-  3. one font family (Times-like, matching the body font of the paper);
-  4. shared axis lines, line widths and markers, sized for 1:1 printing;
-  5. shared colours for MLP / VCNN / Ridge / Gappy / Oracle and bands A4..W1;
-  6. every figure must stay readable in greyscale (Okabe-Ito palette,
-     distinct luminance);
-  7. vector PDF output only (lossless), no PNG;
-  8. figures show data only; conclusions stay in the caption, titles short.
-
-Usage:
-    import style as ps
-    ps.apply()                       # once, before drawing
-    fig = ps.canvas(2.4)             # blank canvas, full text width
-    fig, axes = ps.figure(1.0, 3.2, nrows=2, ncols=2)   # 1.0 = full text width
-    ps.save(fig, out_dir, "figXX_...")   # writes the PDF and reports its scale
-"""
+"""style.py — one publication style for every data figure of the paper."""
 
 from __future__ import annotations
 
@@ -41,34 +12,18 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
-# ---------------------------------------------------------------------------
-# Print template: elsarticle, preprint, 12 pt, A4, single column.
-#   \textwidth = \columnwidth = 390.0 pt,  \textheight = 592.0 pt
-# Figures included with width=\linewidth: canvas width = 390.0 pt = 5.4167 in.
-# ---------------------------------------------------------------------------
 TEXT_WIDTH_PT = 390.0
 TEXT_HEIGHT_PT = 592.0
 PT_PER_IN = 72.0
 
 
 def width_in(fraction: float = 1.0) -> float:
-    """Canvas width, in inches, of a figure printed at `fraction` of \\linewidth.
-
-    The fraction refers to the *printed* width. The canvas may have to be wider
-    than that, because the tight bounding box crops the empty margins around the
-    axes: a canvas of exactly \\textwidth writes a PDF a few per cent narrower,
-    which LaTeX then scales back up and every font comes out too large. `save`
-    prints the scale it achieved; the fractions in the scripts are calibrated so
-    that it is 1.000.
-    """
+    """Canvas width, in inches, of a figure printed at `fraction` of \\linewidth."""
     if not 0.05 <= fraction <= 1.8:
         raise ValueError(f"figure width fraction {fraction} outside [0.05, 1.8]")
     return fraction * TEXT_WIDTH_PT / PT_PER_IN
 
 
-# ---------------------------------------------------------------------------
-# Fonts — final point sizes on the page (no shrink anywhere below)
-# ---------------------------------------------------------------------------
 FONT_FAMILY = "Liberation Serif"      # Times-like, matches TeX Gyre Termes
 MATHTEXT_FONT = "stix"                # Times-style math
 
@@ -152,10 +107,6 @@ def apply() -> None:
     })
 
 
-# ---------------------------------------------------------------------------
-# Colour maps — Okabe-Ito palette (colour-blind safe, greyscale separable)
-# Models: blue(MLP) / purple(VCNN) / vermillion(Ridge) / green(Gappy) / black(Oracle)
-# ---------------------------------------------------------------------------
 MODEL_COLORS = {
     "MLP":    "#0072B2",   # blue            (grey ~0.36)
     "VCNN":   "#CC79A7",   # reddish purple  (grey ~0.55)
@@ -181,6 +132,22 @@ BAND_COLORS = {
 }
 BAND_MARKERS = {"A4": "o", "W4": "s", "W3": "^", "W2": "D", "W1": "v"}
 
+BAND_COLORS_VIVID = {
+    "A4": "#0072B2",   # blue
+    "W4": "#E69F00",   # orange
+    "W3": "#009E73",   # green
+    "W2": "#CC79A7",   # purple
+    "W1": "#8C6D1F",   # olive
+}
+TASK_COLORS = {
+    "deficit": "#0072B2",
+    "momentum_flux": "#E69F00",
+    "circulation": "#009E73",
+    "enstrophy": "#CC79A7",
+    "volume": "#0072B2",
+    "radial_moment": "#D55E00",
+}
+
 # Noise level σ: single-hue ramp (blue -> dark blue)
 SIGMA_COLORS = {0.0: "#56B4E9", 0.001: "#3D8FC4", 0.01: "#2C6FA3", 0.1: "#1B4F82"}
 SIGMA_MARKERS = {0.0: "o", 0.001: "s", 0.01: "^", 0.1: "D"}
@@ -193,10 +160,67 @@ GRAY = "#777777"
 BANDS = ["A4", "W4", "W3", "W2", "W1"]
 TAU = 0.05
 
+TASK_STYLES = {
+    "deficit": ("-", "o"),
+    "circulation": ("--", "s"),
+    "momentum_flux": ("-.", "^"),
+    "enstrophy": (":", "D"),
+    "volume": ("-", "o"),
+    "radial_moment": ("--", "s"),
+}
+MODEL_STYLES = {
+    "MLP": ("-", "o"),
+    "Ridge": ("--", "s"),
+    "Gappy": ("-.", "^"),
+    "Oracle": (":", "*"),
+}
+#: Greys used for bands, dark to light as the band gets finer.
+BAND_GREYS = {"A4": "#000000", "W4": "#3F3F3F", "W3": "#6B6B6B",
+              "W2": "#969696", "W1": "#C4C4C4"}
 
-# ---------------------------------------------------------------------------
-# Canvas helpers — the first argument is always a fraction of \linewidth
-# ---------------------------------------------------------------------------
+BAND_STYLES = {
+    "A4": ("-", "o"),
+    "W4": ("--", "s"),
+    "W3": ("-.", "^"),
+    "W2": (":", "D"),
+    "W1": ((0, (3, 1, 1, 1)), "v"),
+}
+
+BAR_FILLS = (
+    {"facecolor": "white", "hatch": None},
+    {"facecolor": "white", "hatch": "///"},
+    {"facecolor": "white", "hatch": "..."},
+    {"facecolor": "white", "hatch": "xxx"},
+    {"facecolor": "0.90", "hatch": None},
+)
+#: Per-band hatch for stacked bars, so adjacent bands stay distinguishable.
+BAND_FILLS = {
+    "A4": {"facecolor": "white", "hatch": "///"},
+    "W4": {"facecolor": "0.93", "hatch": None},
+    "W3": {"facecolor": "white", "hatch": "..."},
+    "W2": {"facecolor": "white", "hatch": "xxx"},
+    "W1": {"facecolor": "white", "hatch": "\\\\\\\\\\\\"},
+}
+
+
+def mono() -> None:
+    """Switch the palettes to black, grey and line styles."""
+    global TAU_COLOR, ACCENT, GRAY, MONO
+    MONO = True
+    MODEL_COLORS.update({"MLP": "#000000", "Ridge": "#4D4D4D",
+                         "Gappy": "#8C8C8C", "Oracle": "#000000",
+                         "VCNN": "#B3B3B3"})
+    BAND_COLORS.update(BAND_GREYS)
+    SIGMA_COLORS.update({0.0: "#000000", 0.001: "#4D4D4D",
+                         0.01: "#8C8C8C", 0.1: "#C0C0C0"})
+    TAU_COLOR = "#000000"
+    ACCENT = "#000000"
+    GRAY = "#555555"
+
+
+MONO = False
+
+
 def _tag(fig, fraction: float):
     """Record the print width on the figure so `save` can report the scale."""
     fig._luna_target_pt = fraction * TEXT_WIDTH_PT
@@ -211,19 +235,9 @@ def canvas(height_in: float, fraction: float = 1.0, **kwargs):
 
 def figure(fraction: float, height_in: float, nrows: int = 1, ncols: int = 1,
            **kwargs):
-    """Create a figure of the shared width and return (fig, ax).
-
-    `fraction` is the share of \\linewidth the figure is printed at: 1.0 for a
-    full-width figure, 0.94 when the .tex says width=0.94\\linewidth. With
-    nrows = ncols = 1 the returned ax is a single Axes.
-    """
+    """Create a figure of the shared width and return (fig, ax)."""
     fig, ax = plt.subplots(nrows, ncols, figsize=(width_in(fraction), height_in),
                            **kwargs)
-    # The default margins of subplots leave a fifth of the canvas empty, and the
-    # tight bounding box crops it, so the printed figure would come out narrower
-    # than the text block and LaTeX would scale it up (fonts included). The house
-    # margins give the axes almost the whole canvas; a script that needs different
-    # ones calls subplots_adjust itself and replaces these keys.
     fig.subplots_adjust(left=0.095, right=0.995, bottom=0.145, top=0.945)
     _tag(fig, fraction)
     if nrows == 1 and ncols == 1:
@@ -264,9 +278,6 @@ def style_axis(ax, xlabel: str | None = None, ylabel: str | None = None,
         ax.legend(**kw)
 
 
-# ---------------------------------------------------------------------------
-# Output
-# ---------------------------------------------------------------------------
 _MEDIABOX = re.compile(
     rb"/MediaBox\s*\[\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\]")
 
@@ -281,18 +292,7 @@ def pdf_size(path) -> tuple[float, float]:
 
 
 def save(fig, out_dir, stem: str, dpi: int = 300, tol: float = 0.02) -> None:
-    """Write the vector PDF the paper includes, and report its print scale.
-
-    The creation timestamp is omitted so the file is deterministic: a
-    regenerated figure can be compared with the published one directly, and no
-    diff appears when the drawing has not changed.
-
-    The canvas is drawn at the printed width, so the scale reported here must be
-    1.000. A warning means an artist (an annotation, a panel label, a legend
-    below the axes) reached outside the canvas and the tight bounding box grew;
-    the figure then gets shrunk by LaTeX and every font is smaller than intended.
-    Move the artist inside, or widen/shorten the layout, until the scale is 1.
-    """
+    """Write the vector PDF the paper includes, and report its print scale."""
     from pathlib import Path
 
     out_dir = Path(out_dir)

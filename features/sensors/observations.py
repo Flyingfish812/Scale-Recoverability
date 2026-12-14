@@ -1,11 +1,4 @@
-"""Sensor-mask generation and observation construction.
-
-Turns a sensor mask into the observation feature that the estimators consume, and provides the mask generators used by the training sweeps:
-
-    mask generation        random / regular grid / from a CSV file
-    observation features   sparse, nearest-seed and Voronoi features
-    field handling         channel-wise normalisation and de-normalisation
-"""
+"""Sensor-mask generation and observation construction."""
 
 from __future__ import annotations
 
@@ -14,9 +7,6 @@ import numpy as np
 
 
 # The seven mask helpers below were copied verbatim from luna/data/masks.py.
-# Their bodies were identical, which means every future fix had to be applied
-# twice; they are imported now and the copies are gone.  luna/data/masks.py is the
-# canonical owner because it depends on nothing in this package.
 from luna.data.masks import (  # noqa: F401  re-exported for existing callers
     add_gaussian_noise,
     build_nearest_seed_index,

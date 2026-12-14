@@ -1,9 +1,4 @@
-"""Sensor-mask generation tests.
-
-The mask families are drawn from seeds and are not shipped with the code, so these
-tests pin the sampling rules rather than the sampled coordinates: the cylinder
-section is not a candidate, and one draw of 50 points fixes every mask of a family.
-"""
+"""Sensor-mask generation tests."""
 
 import numpy as np
 

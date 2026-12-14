@@ -1,39 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""figS03_sensitivity.py — does the scale count survive its own conventions?
-
-Why this figure exists
-    Every number in the paper rests on four choices the reader cannot see in the
-    main text: which wavelet, which recovery threshold, how many DWT levels, and
-    how the boundary is treated. Section S2 makes those choices explicit, and a
-    supplementary figure is the only place where all of them can sit beside each
-    other with the same metric on the axis.
-
-Panels
-    (a) mean per-band error in three wavelet bases (db2, sym2, haar), 5 % line
-    (b) mean scale count against the recovery threshold tau = 0.03/0.05/0.08
-    (c) normalised scale count at DWT depth L = 3/4/5, spatial and coefficient
-    (d) the two boundary conventions of the transform, one pair per configuration
-    (e) band-POD energy threshold eta: coherent-only count against eta
-    (f) the Fourier five-ring count against the wavelet five-band count on the
-        same reconstructions, with the identity line
-
-    (a)-(e) are the convention sweep; (f) is the cross-transform check, kept in the
-    same figure because both answer "is the count an artefact of the transform?".
-
-Data
-    artifacts/statistics/wavelet_family_sensitivity.json
-    artifacts/statistics/threshold_sensitivity.json
-    artifacts/statistics/level_sensitivity.json
-    artifacts/statistics/boundary_sensitivity.json
-    artifacts/statistics/band_pod_energy_sensitivity.json
-    artifacts/statistics/transform_symmetry_check.json
-Output
-    artifacts/figures/figS03_sensitivity.pdf
-
-Usage
-    conda run --no-capture-output -n sana python -m applications.figures.figS03_sensitivity
-"""
+"""figS03_sensitivity.py — does the scale count survive its own conventions?"""
 
 from __future__ import annotations
 
@@ -53,7 +20,7 @@ STATS = _ROOT / "artifacts" / "statistics"
 OUT_DIR = _ROOT / "artifacts" / "figures"
 BANDS = ("A4", "W4", "W3", "W2", "W1")
 TOLERANCE = 0.05
-MODEL_LABEL = {"mlp": "MLP", "ridge": "Ridge", "vcnn": "VCNN"}
+MODEL_LABEL = {"mlp": "MLP", "ridge": "Ridge"}
 
 
 def load(name: str) -> dict:
@@ -93,7 +60,7 @@ def panel_wavelet(ax) -> None:
 def panel_threshold(ax) -> None:
     payload = load("threshold_sensitivity.json")["results"]
     taus = sorted({row["tau"] for row in payload})
-    for model in ("mlp", "ridge", "vcnn"):
+    for model in ("mlp", "ridge"):
         for sigma, style_args in ((0.0, "-o"), (0.01, "--s")):
             rows = [row for row in payload
                     if row["model"] == model and row["sigma"] == sigma
@@ -106,9 +73,6 @@ def panel_threshold(ax) -> None:
                     color=ps.MODEL_COLORS[MODEL_LABEL[model]],
                     ms=4.0, lw=1.2 if sigma == 0.0 else 1.0,
                     alpha=1.0 if sigma == 0.0 else 0.55,
-                    # One legend entry per estimator; the noise level is already in
-                    # the line style, and naming it again doubled the legend into a
-                    # block that covered the curves at the printed width.
                     label=MODEL_LABEL[model] if sigma == 0.0 else None)
     ax.set_xticks(taus)
     ax.set_xticklabels([f"{tau:.2f}" for tau in taus])
@@ -129,18 +93,12 @@ def panel_level(ax) -> None:
     depths = sorted(payload)
     labels = [d.replace("level_", "L=") for d in depths]
     positions = np.arange(len(depths))
-    for offset, (kind, colour, marker) in enumerate(
-            (("spatial", ps.MODEL_COLORS["MLP"], "o"),
-             ("coefficient", ps.MODEL_COLORS["Gappy"], "s"))):
-        values = [100 * payload[d][kind]["s_full_normalised"] for d in depths]
-        ax.plot(positions + (offset - 0.5) * 0.12, values, marker + "-",
-                color=colour, ms=4.0, lw=1.2,
-                label="spatial" if kind == "spatial" else "coefficient")
+    values = [100 * payload[d]["spatial"]["s_full_normalised"] for d in depths]
+    ax.plot(positions, values, "o-", color=ps.MODEL_COLORS["MLP"], ms=4.0, lw=1.2)
     ax.set_xticks(positions)
     ax.set_xticklabels(labels)
     ax.set_ylim(90, 98)
-    ps.style_axis(ax, ylabel="normalised scale count (%)", legend=True,
-                  legend_kw={"loc": "lower right", "fontsize": ps.FS_TICK})
+    ps.style_axis(ax, ylabel="normalised scale count (%)")
     ax.set_title("DWT depth", fontsize=ps.FS_TITLE)
 
 
@@ -178,28 +136,6 @@ def panel_boundary(ax) -> None:
     ax.set_title("boundary convention ($\\tau$=0.05)", fontsize=ps.FS_TITLE)
 
 
-def panel_band_pod(ax) -> None:
-    payload = load("band_pod_energy_sensitivity.json")
-    configs = payload["configs"]
-    name = list(configs)[0]
-    entries = configs[name]
-    etas = sorted(entries, key=lambda key: entries[key]["eta"])
-    values = [entries[key]["mean_S_coh"] for key in etas]
-    positions = np.arange(len(etas))
-    ax.plot(positions, values, "o-", color=ps.MODEL_COLORS["VCNN"], ms=4.5, lw=1.2,
-            label="coherent-only count")
-    full = [entries[key]["mean_S_full"] for key in etas]
-    ax.plot(positions, full, "s--", color=ps.GRAY, ms=4.0, lw=1.0,
-            label="full-band count")
-    ax.set_xticks(positions)
-    ax.set_xticklabels([f"{entries[key]['eta']:g}" for key in etas])
-    ax.set_ylim(4.4, 5.2)
-    ps.style_axis(ax, xlabel="band-POD energy threshold η",
-                  ylabel="mean scale count", legend=True,
-                  legend_kw={"loc": "lower left", "fontsize": ps.FS_TICK})
-    ax.set_title("band-POD energy", fontsize=ps.FS_TITLE)
-
-
 def panel_transform(ax) -> None:
     """The two counts are not transform invariant, so the panel shows where each
     family of constructed fields lands instead of only drawing a diagonal."""
@@ -216,9 +152,6 @@ def panel_transform(ax) -> None:
         wave = np.array([row["S_full"] for row in rows], dtype=float)
         fft = np.array([row["S_FFT"] for row in rows], dtype=float)
         jitter = rng.uniform(-0.09, 0.09, size=(2, wave.size))
-        # The exact-agreement count travels with its family in the legend: as three
-        # free-standing lines inside the panel they collided at the printed size, and
-        # they repeated the names the legend already carries.
         exact = int(np.sum(wave == fft))
         ax.plot(wave + jitter[0], fft + jitter[1], "o", ms=2.6, alpha=0.45,
                 color=colour, label=f"{label} {exact}/{wave.size}",
@@ -235,17 +168,20 @@ def panel_transform(ax) -> None:
 
 def main() -> int:
     ps.apply()
+    # Line and bar panels only: black, grey and line styles, so the
+    # supplementary plots follow the same black-and-white convention as the main text.
+    ps.mono()
     # Two columns: three columns leave each panel 1.4 in wide, and the tick labels,
     # legends and notes of this figure do not fit there at the printed size.
-    fig, axes = ps.figure(1.0, 6.30, nrows=3, ncols=2)
+    fig, axes = ps.figure(1.0, 4.15, nrows=2, ncols=2)
     fig.subplots_adjust(wspace=0.28, hspace=0.55)
     panel_wavelet(axes[0][0])
     panel_threshold(axes[0][1])
     panel_level(axes[1][0])
     panel_boundary(axes[1][1])
-    panel_band_pod(axes[2][0])
-    panel_transform(axes[2][1])
-    for letter, ax in zip("abcdef", axes.ravel()):
+
+    for letter, ax in zip("abcd", (axes[0][0], axes[0][1], axes[1][0],
+                                    axes[1][1])):
         ps.panel_label(ax, letter, x=-0.24, y=1.06)
     ps.save(fig, OUT_DIR, "figS03_sensitivity")
     return 0

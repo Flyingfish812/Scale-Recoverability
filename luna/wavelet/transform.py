@@ -1,8 +1,4 @@
-"""
-Wavelet transform utilities for 2D fields.
-
-This is the **single authoritative implementation** of wavelet decomposition: `decompose_field_2d` maps a 2D field onto the multilevel A4/W4/W3/W2/W1 sub-band components, and `recompose_field_2d` inverts that mapping.
-"""
+"""Wavelet transform utilities for 2D fields."""
 
 from __future__ import annotations
 
@@ -30,14 +26,7 @@ def wavelet_coeff_shape(
 
 
 def zero_coeff_like(coeffs: list) -> list:
-    """Create a zero-filled wavelet coefficient list with the same structure.
-
-    Args:
-        coeffs: Output of pywt.wavedec2.
-
-    Returns:
-        A list where cA is zeros and each detail tuple is (zeros, zeros, zeros).
-    """
+    """Create a zero-filled wavelet coefficient list with the same structure."""
     out: list = [np.zeros_like(coeffs[0])]
     for c_h, c_v, c_d in coeffs[1:]:
         out.append((np.zeros_like(c_h), np.zeros_like(c_v), np.zeros_like(c_d)))
@@ -50,16 +39,7 @@ def decompose_field_2d(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> dict[str, np.ndarray]:
-    """Decompose a 2D field into wavelet sub-band components.
-
-    Performs a full DWT, then reconstructs each sub-band independently by zeroing out all other coefficients.
-
-    Args:
-        field_2d: 2D array (H, W). wavelet: Wavelet name (e.g. 'db2'). level: Decomposition level. mode: Boundary extension mode.
-
-    Returns:
-        Dict mapping band name → 2D array of that band's spatial component. Keys: 'A4', 'W4', 'W3', 'W2', 'W1' (coarse → fine).
-    """
+    """Decompose a 2D field into wavelet sub-band components."""
     coeffs = pywt.wavedec2(field_2d, wavelet=wavelet, level=level, mode=mode)
     h, w = field_2d.shape
     comp: dict[str, np.ndarray] = {}
@@ -87,16 +67,7 @@ def recompose_field_2d(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> np.ndarray:
-    """Recompose a 2D field from its wavelet sub-band components.
-
-    This is the inverse of decompose_field_2d: sum(A4 + W4 + W3 + W2 + W1).
-
-    Args:
-        components: Dict mapping band name → 2D array. wavelet: Wavelet name. level: Decomposition level. mode: Boundary extension mode.
-
-    Returns:
-        Reconstructed 2D array.
-    """
+    """Recompose a 2D field from its wavelet sub-band components."""
     # Decompose a zero field to get coefficient shapes
     sample_shape = next(iter(components.values())).shape
     coeffs_template = pywt.wavedec2(

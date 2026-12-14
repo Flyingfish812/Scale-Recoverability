@@ -1,24 +1,4 @@
-"""The wavelet decomposition behind Fig. 2, computed once and stored.
-
-Fig. 2 shows one wake snapshot, the three bands it splits into, and the radial
-power spectra of those bands. Decomposing the field is a statistic: it needs the
-POD mean, the raw snapshot and the same db2/level-4 transform the rest of the paper
-uses, and it produces the diagnostics that decide whether the finest band may be
-read as wake physics rather than as a seam of the periodised transform.
-
-All of it lives here, so the figure script only draws: it opens no field, runs no
-transform and writes nothing, and a layout change cannot change the data.
-
-Inputs
-    artifacts/pod_bases/cylinder2d_q1/pod_base_bundle.npz   POD mean field
-    data/cylinder2d_q1.npy                                   raw snapshots
-Output
-    artifacts/statistics/band_structure_panels.npz        fields and spectra
-    artifacts/statistics/band_structure_diagnostics.json  border-share audit
-
-Usage
-    python -m applications.statistics.band_structure_panels
-"""
+"""The wavelet decomposition behind Fig."""
 
 from __future__ import annotations
 
@@ -68,14 +48,7 @@ def radial_spectrum(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def band_diagnostics(fluctuation: np.ndarray, components: dict) -> dict:
-    """Where each band's energy sits, and whether the finest band is a seam.
-
-    The transform is periodised, so whatever the field does at the outflow edge is
-    wrapped onto the inflow edge and appears as a thin high-frequency strip. Before
-    the W1 panel can be read as fine-scale wake physics, that strip has to be
-    measured: per band, the share of energy inside a border frame, split into the
-    four edges, plus the share of the strongest pixels that fall in the border.
-    """
+    """Where each band's energy sits, and whether the finest band is a seam."""
     mask = np.zeros(fluctuation.shape, dtype=bool)
     mask[BORDER:-BORDER, BORDER:-BORDER] = True
     bands = {}

@@ -1,8 +1,4 @@
-"""
-Unified I/O utilities for NPZ, NPY, JSON, and CSV files.
-
-All paths are resolved relative to the project root.
-"""
+"""Unified I/O utilities for NPZ, NPY, JSON, and CSV files."""
 
 from __future__ import annotations
 

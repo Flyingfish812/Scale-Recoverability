@@ -1,33 +1,4 @@
-"""Band-wise error decomposition of every trained reconstruction.
-
-For each configuration (model, sensor count M, noise level sigma, training run) this module compares the reconstruction with the rank-r POD truncation of the same target field and reports, band by band,
-
-    total(b)      = ‖W_b(u) − W_b(û)‖₂      / ‖W_b(u)‖₂
-    truncation(b) = ‖W_b(u) − W_b(u_ref)‖₂  / ‖W_b(u)‖₂
-    prediction(b) = ‖W_b(u_ref) − W_b(û)‖₂  / ‖W_b(u)‖₂
-
-together with two scalars per output:
-
-    global_error            relative L2 error over the full state (both velocity
-                            components) — the "GER" reported throughout the paper
-    truncation_global_error the same quantity for the rank-r POD truncation
-                            itself, i.e. the representation floor of the snapshot
-
-The band-wise terms and the scale indices (S_full) are evaluated on the streamwise component u; the global errors use the full two-component state.
-
-Inputs
-    data/cylinder2d_q1.npy            raw snapshots
-    artifacts/pod_bases/...           rank-r POD basis (both components)
-    artifacts/<estimator runs>/       one test_raw.npz per configuration
-Output
-    artifacts/statistics/band_error_decomposition.json
-
-Usage
-    python -m applications.statistics.band_error_decomposition
-    python -m applications.statistics.band_error_decomposition --verify
-
-``--verify`` compares the recomputed records with the reference values reported in the paper (band errors and S_full must match exactly; the global error is reported for information).
-"""
+"""Band-wise error decomposition of every trained reconstruction."""
 
 from __future__ import annotations
 
@@ -181,10 +152,7 @@ def main() -> int:
 
 
 def verify(records: list[dict]) -> int:
-    """Compare against the reference values reported in the paper.
-
-    The band-wise quantities of the POD-coefficient and convolutional estimators must reproduce the reference values exactly (to floating-point storage precision). The Ridge records are excluded because the reference stores a Ridge estimator that differs from the closed form used elsewhere.
-    """
+    """Compare against the reference values reported in the paper."""
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))["results"]
     # The reference stores three training runs per configuration in row blocks, with the seed column left at zero; rows are ordered [seed0, seed101, seed202].
     expected: dict[tuple, list[dict]] = {}

@@ -1,3 +1,1 @@
-"""
-Band-error metrics package.
-"""
+"""Band-error metrics package."""

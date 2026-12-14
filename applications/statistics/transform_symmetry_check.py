@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""Transform-symmetry control experiment.
-
-The band metrics are defined with a wavelet decomposition, so validating them on targets built from wavelet bands would favour them by construction. This script builds three families of controlled targets and compares how the wavelet and the Fourier summaries respond:
-
-1. wavelet-band-limited targets, with energy only in one chosen band;
-2. Fourier-annulus-limited targets, with energy only in one chosen annulus;
-3. local perturbations, a missing high-frequency patch or a local vortex pair.
-
-The comparison shows where the two summaries disagree: the Fourier summary measures global frequency content, while the wavelet summary retains scale and spatial locality.
-
-Output
-------
-artifacts/statistics/transform_symmetry_check.json
-artifacts/statistics/transform_symmetry_check.csv
-"""
+"""Transform-symmetry control experiment."""
 
 from __future__ import annotations
 
@@ -40,9 +26,6 @@ from luna.wavelet.metrics import compute_S_full, band_errors_all
 from luna.data.io import load_npz
 
 
-# ══════════════════════════════════════════════════════════════════════
-# Target Construction Functions
-# ══════════════════════════════════════════════════════════════════════
 
 def build_wavelet_band_target(
     field: np.ndarray,
@@ -51,14 +34,7 @@ def build_wavelet_band_target(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> np.ndarray:
-    """Build target containing only specified wavelet bands.
-
-    Args:
-        field: Source 2D field (H, W). keep_bands: List of band names to keep (e.g. ['A4'], ['A4', 'W4']). wavelet, level, mode: Wavelet parameters.
-
-    Returns:
-        (H, W) filtered field with only the specified bands.
-    """
+    """Build target containing only specified wavelet bands."""
     coeffs = pywt.wavedec2(field, wavelet=wavelet, level=level, mode=mode)
     h, w = field.shape
 
@@ -88,16 +64,7 @@ def build_fourier_annulus_target(
     keep_annuli: list[int],
     n_annuli: int = 5,
 ) -> np.ndarray:
-    """Build target containing only specified Fourier annuli.
-
-    Args:
-        field: Source 2D field (H, W).
-        keep_annuli: List of annulus indices to keep (0=coarsest, n_annuli-1=finest).
-        n_annuli: Total number of annuli.
-
-    Returns:
-        (H, W) Fourier-filtered field.
-    """
+    """Build target containing only specified Fourier annuli."""
     H, W = field.shape
     F = np.fft.fft2(field)
 
@@ -126,17 +93,7 @@ def build_local_perturbation_target(
     region: str = "wake",
     severity: float = 0.5,
 ) -> np.ndarray:
-    """Build target with localized spatial perturbation.
-
-    Args:
-        field: Source 2D field (H, W).
-        perturbation_type:
-            "high_freq_dropout": Remove high-frequency content in a local region. "wake_perturb": Add noise in the wake region.
-        region: "wake" (right portion), "center", "random_block". severity: Strength of perturbation (0-1).
-
-    Returns:
-        (H, W) perturbed field.
-    """
+    """Build target with localized spatial perturbation."""
     H, W = field.shape
     result = field.copy()
 
@@ -194,9 +151,6 @@ def build_local_perturbation_target(
     return result
 
 
-# ══════════════════════════════════════════════════════════════════════
-# Fourier metrics (same definitions as 04_fourier_spectral_baseline.py)
-# ══════════════════════════════════════════════════════════════════════
 
 def spectral_loss(target: np.ndarray, pred: np.ndarray) -> float:
     F_u = np.abs(np.fft.fft2(target))
@@ -245,9 +199,6 @@ def compute_S_FFT(target: np.ndarray, pred: np.ndarray, tau: float = TAU_DEFAULT
     return out
 
 
-# ══════════════════════════════════════════════════════════════════════
-# Controlled validation experiment
-# ══════════════════════════════════════════════════════════════════════
 
 def run_symmetric_control(
     field: np.ndarray,
@@ -257,16 +208,7 @@ def run_symmetric_control(
     mode: str,
     n_fourier_bands: int,
 ) -> list[dict]:
-    """Run symmetric control experiments comparing S_full vs S_FFT.
-
-    Tests three families of controlled targets and evaluates whether each metric correctly identifies the known scale content.
-
-    Args:
-        field: Source 2D field (H, W).
-
-    Returns:
-        List of result dicts, one per test configuration.
-    """
+    """Run symmetric control experiments comparing S_full vs S_FFT."""
     results = []
     H, W = field.shape
 
@@ -364,9 +306,6 @@ def run_symmetric_control(
     return results
 
 
-# ══════════════════════════════════════════════════════════════════════
-# Main
-# ══════════════════════════════════════════════════════════════════════
 
 def print_results(results: list[dict]) -> None:
     """Print formatted results."""

@@ -1,8 +1,4 @@
-"""S_coh tests.
-
-Verifies: P_b = U_b U_bᵀ is an orthogonal projector; P_b² = P_b; capture rate
-γ_b ∈ [0,1]; no assumption that S_coh ≥ S_full.
-"""
+"""S_coh tests."""
 
 import numpy as np
 import pytest
@@ -71,13 +67,7 @@ def test_scoh_missing_model_band_inf():
 
 
 def test_scoh_can_be_less_than_sfull():
-    """No assumption that S_coh ≥ S_full: build a model whose coherent subspace
-    captures only a tiny part of the target.
-
-    target = a_big (⊥ subspace) + 0.001·u (inside the subspace, tiny)
-    pred   = target + 0.01·u (error along the subspace direction)
-    direct error ≈ 0.01 < τ → S_full=5; coherent error = 0.01/0.001 = 10 > τ → S_coh=0.
-    """
+    """No assumption that S_coh ≥ S_full: build a model whose coherent subspace captures only a tiny part."""
     shape = (64, 64)
     u = rng.standard_normal(shape)
     u = u / np.linalg.norm(u)  # subspace direction

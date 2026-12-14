@@ -1,8 +1,4 @@
-"""
-POD Linear Regression (Ridge) — linear baseline for POD coefficient prediction.
-
-Migrated from models/pod_linear.py
-"""
+"""POD Linear Regression (Ridge) — linear baseline for POD coefficient prediction."""
 
 from __future__ import annotations
 
@@ -11,10 +7,7 @@ from torch import nn
 
 
 class PODLinearRegression(nn.Module):
-    """Linear (Ridge) regression for predicting POD coefficients from sparse spatial observations.
-
-    Maps a flattened observation vector (n_obs * C) to POD coefficients (R). L2 regularization is applied via weight decay in the optimizer.
-    """
+    """Linear (Ridge) regression for predicting POD coefficients from sparse spatial observations."""
 
     def __init__(
         self,

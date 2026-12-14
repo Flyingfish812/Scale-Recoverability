@@ -1,9 +1,4 @@
-"""Access to trained estimator runs and their physical-unit convention.
-
-Every training run writes one ``test_raw.npz`` per test noise level under a path that encodes estimator, sensor count, training seed and noise level. This module owns that layout so that the statistics producers do not each re-derive it.
-
-The two estimator families also store their fields in different units: the POD-coefficient estimators write physical fields, whereas the convolutional estimator writes fields normalised with the per-channel mean and standard deviation kept in its checkpoint. ``load_run`` returns both fields in physical units, which is the convention of every table and figure in the paper.
-"""
+"""Access to trained estimator runs and their physical-unit convention."""
 
 from __future__ import annotations
 
@@ -21,9 +16,6 @@ ESTIMATOR_ROOTS = {
     "mlp": ROOT / "artifacts" / "pod_model_sweep_nc",
     "vcnn": ROOT / "artifacts" / "vcnn_results",
     "ridge": ROOT / "artifacts" / "ridge_closed_form_sweep_nc",
-    # : Seeded MLP protocol: identical architecture and hyper-parameters, with the
-    # : global generators seeded from the training seed, so a run is reproducible.
-    # : It lives beside the unseeded arm, reached by ``protocol="legacy"``.
     "mlp_seeded": ROOT / "artifacts" / "pod_model_sweep_nc_seeded",
 }
 
@@ -54,12 +46,7 @@ def noise_code(sigma: float) -> str:
 
 def run_path(model: str, sensor_count: int, sigma: float, seed: int,
              protocol: str = "seeded") -> Path | None:
-    """Path to the test output of one configuration, or ``None`` if absent.
-
-    The default protocol is the reproducible MLP arm.  The unseeded arm is reached
-    by passing ``protocol="legacy"``; it holds the runs produced before the switch
-    and is not reproducible.
-    """
+    """Path to the test output of one configuration, or ``None`` if absent."""
     code = noise_code(sigma)
     if model == "mlp":
         root = (ESTIMATOR_ROOTS["mlp_seeded"] if protocol == "seeded"
@@ -121,10 +108,7 @@ def normalisation_from_checkpoint(checkpoint: Path) -> tuple[np.ndarray, np.ndar
 def normalisation_from_sequence(
     normalised_target: np.ndarray, indices: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Recover the normalisation constants of a run from its stored test fields.
-
-    A run whose checkpoint was not kept can still be converted back to physical units: its test snapshots are a subset of the raw sequence, and the normalisation is an exact per-channel affine map, so solving for the affine coefficients recovers the constants. The fit is verified against the raw fields, which turns a silent unit mismatch into an error.
-    """
+    """Recover the normalisation constants of a run from its stored test fields."""
     raw = np.load(str(RAW_SEQUENCE), mmap_mode="r")
     physical = np.asarray(raw[np.asarray(indices)], dtype=np.float64).transpose(0, 3, 1, 2)
     if physical.shape != normalised_target.shape:
@@ -157,10 +141,7 @@ def normalisation_from_sequence(
 
 
 def load_run(path: Path) -> tuple[np.ndarray, np.ndarray]:
-    """Target and reconstruction of one run, both in physical units.
-
-    The POD-coefficient estimators store physical fields. The convolutional estimator stores normalised fields and its constants are read from the checkpoint when it is kept, and otherwise recovered from the stored test fields themselves.
-    """
+    """Target and reconstruction of one run, both in physical units."""
     data = np.load(path, allow_pickle=True)
     target = np.asarray(data["target_nchw"], dtype=np.float64)
     recon = np.asarray(data["output_nchw"], dtype=np.float64)
