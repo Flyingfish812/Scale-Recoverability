@@ -18,7 +18,7 @@ from applications.statistics.task_failure_check import (  # noqa: E402
     describe_run, risk_coverage)
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-OUTPUT = ROOT / "artifacts" / "statistics" / "statistical_unit_audit.json"
+OUTPUT = ROOT / "artifacts" / "statistics" / "statistical_unit_check.json"
 PROTOCOL = ROOT / "artifacts" / "statistics" / "failure_protocol.json"
 TASK_TOLERANCE = 0.02
 EXPECTED_TRAJECTORIES = 50

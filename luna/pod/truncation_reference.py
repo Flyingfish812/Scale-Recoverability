@@ -1,4 +1,4 @@
-"""POD Oracle reconstruction — theoretical lower bound for any POD-based method."""
+"""POD Reference reconstruction — theoretical lower bound for any POD-based method."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def truncation_reference_reconstruct(
     mean: np.ndarray | None = None,
     spatial_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    """Oracle reconstruction: project field onto POD basis, then reconstruct."""
+    """Reference reconstruction: project field onto POD basis, then reconstruct."""
     coeff = project_to_pod(field, basis, mean)
     return reconstruct_from_pod(coeff, basis, mean, spatial_shape)
 
@@ -24,7 +24,7 @@ def truncation_reference_batch(
     mean: np.ndarray | None = None,
     spatial_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    """Batch oracle reconstruction for multiple fields."""
+    """Batch reference reconstruction for multiple fields."""
     N = fields.shape[0]
     if fields.ndim == 3:
         D = fields.shape[1] * fields.shape[2]
@@ -38,7 +38,7 @@ def truncation_reference_batch(
 
     # A = (X - mean) @ basis.T  → (N, r)
     coeffs = (flat - m[None, :]) @ b.T
-    # X_oracle = mean + A @ basis
+    # X_ref = mean + A @ basis
     recon_flat = m[None, :] + coeffs @ b
 
     if spatial_shape is not None:

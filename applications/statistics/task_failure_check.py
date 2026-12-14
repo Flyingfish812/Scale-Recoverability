@@ -29,7 +29,7 @@ from luna.core.constants import (  # noqa: E402
 )
 from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 
-OUTPUT = ROOT / "artifacts" / "statistics" / "task_failure_audit.json"
+OUTPUT = ROOT / "artifacts" / "statistics" / "task_failure_check.json"
 RDB_ROOT = ROOT / "artifacts" / "pod_model_sweep_h5"
 
 NC_MODELS = ("mlp", "ridge", "gappy")

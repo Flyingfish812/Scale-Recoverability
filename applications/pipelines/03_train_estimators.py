@@ -79,7 +79,7 @@ def _redirect(path: Path) -> Path:
     return _SCRATCH / path.relative_to(ROOT / "artifacts")
 
 
-# : Contiguous-holdout audit: is the random 70/10/20 split letting temporally : adjacent snapshots sit on both sides of the train/test boundary? One shedding : period is about 63 snapshots (supplement), so that is the guard gap; the : validation and inner test blocks keep the sizes of the random split.
+# : Contiguous-holdout check: is the random 70/10/20 split letting temporally : adjacent snapshots sit on both sides of the train/test boundary? One shedding : period is about 63 snapshots (supplement), so that is the guard gap; the : validation and inner test blocks keep the sizes of the random split.
 BLOCKED_GUARD = 63
 BLOCKED_N_TEST = 300
 BLOCKED_N_VAL = 120

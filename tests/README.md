@@ -19,6 +19,6 @@ python -m pytest tests/unit -q
 | `test_sample_metrics.py` | the sample metrics are pinned to golden values, including the two-component global error | `features.metrics.sample_metrics` |
 | `test_band_error_decomposition.py` | the three-layer split is consistent: the denominators agree and the triangle inequality holds | `features.metrics.band_error` |
 | `test_supplementary_statistics.py` | temporal dependence and the block bootstrap reproduce the reported interval | `features.statistics.temporal_dependence` |
-| `test_supplementary_denominator.py` | the band denominator audit is Parseval consistent | `features.metrics.band_error.denominator_audit` |
+| `test_supplementary_denominator.py` | the band denominator check is Parseval consistent | `features.metrics.band_error.denominator_check` |
 | `test_supplementary_mask_registry.py` | every sensor mask resolves to the documented observation points | `features.sensors.mask_registry` |
 | `test_incremental_masks.py` | the cylinder section is no candidate and one draw of 50 points fixes a nested family | `features.sensors.incremental_masks` |

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from applications.statistics.sufficiency_audit import nc_quantities  # noqa: E402
+from applications.statistics.sufficiency_check import nc_quantities  # noqa: E402
 from features.training.estimator_runs import load_run, run_path  # noqa: E402
 
 RECORDS = ROOT / "artifacts" / "statistics" / "band_error_records.json"

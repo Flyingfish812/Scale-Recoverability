@@ -112,14 +112,14 @@ MODEL_COLORS = {
     "VCNN":   "#CC79A7",   # reddish purple  (grey ~0.55)
     "Ridge":  "#D55E00",   # vermillion      (grey ~0.42)
     "Gappy":  "#009E73",   # bluish green    (grey ~0.57)
-    "Oracle": "#000000",   # black           (grey ~0.00)
+    "Reference": "#000000",   # black           (grey ~0.00)
 }
 MODEL_MARKERS = {
     "MLP": "o",
     "VCNN": "s",
     "Ridge": "^",
     "Gappy": "D",
-    "Oracle": "*",
+    "Reference": "*",
 }
 
 # Bands: A4(coarsest) -> W1(finest), 5 colours with distinct luminance
@@ -172,7 +172,7 @@ MODEL_STYLES = {
     "MLP": ("-", "o"),
     "Ridge": ("--", "s"),
     "Gappy": ("-.", "^"),
-    "Oracle": (":", "*"),
+    "Reference": (":", "*"),
 }
 #: Greys used for bands, dark to light as the band gets finer.
 BAND_GREYS = {"A4": "#000000", "W4": "#3F3F3F", "W3": "#6B6B6B",
@@ -208,7 +208,7 @@ def mono() -> None:
     global TAU_COLOR, ACCENT, GRAY, MONO
     MONO = True
     MODEL_COLORS.update({"MLP": "#000000", "Ridge": "#4D4D4D",
-                         "Gappy": "#8C8C8C", "Oracle": "#000000",
+                         "Gappy": "#8C8C8C", "Reference": "#000000",
                          "VCNN": "#B3B3B3"})
     BAND_COLORS.update(BAND_GREYS)
     SIGMA_COLORS.update({0.0: "#000000", 0.001: "#4D4D4D",

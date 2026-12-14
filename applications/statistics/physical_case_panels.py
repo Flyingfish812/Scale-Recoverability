@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from applications.statistics.sufficiency_audit import nc_quantities  # noqa: E402
+from applications.statistics.sufficiency_check import nc_quantities  # noqa: E402
 from applications.statistics.task_failure_check import (  # noqa: E402
     band_errors, collect)
 from features.training.estimator_runs import load_run, run_path  # noqa: E402
@@ -34,7 +34,7 @@ ROWS = (14, 65)          # inclusive row range of that integral
 
 
 def frozen_scale() -> float:
-    """The task scale s_J from the contract, so no arm can set its own denominator."""
+    """The task scale s_J from the task configuration, so no arm sets its own denominator."""
     payload = json.loads((ROOT / "configs" / "task_scales.json")
                          .read_text(encoding="utf-8"))
     for key, block in payload["nc"].items():

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from applications.statistics.sufficiency_audit import (  # noqa: E402
+from applications.statistics.sufficiency_check import (  # noqa: E402
     DATASETS,
     TOLERANCES,
 )
@@ -41,7 +41,7 @@ from luna.core.constants import (  # noqa: E402
 from luna.core.progress import track  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "task_truncation_curves.json"
-AUDIT = ROOT / "artifacts" / "statistics" / "sufficiency_audit.json"
+CHECK = ROOT / "artifacts" / "statistics" / "sufficiency_check.json"
 TEMPORAL = ROOT / "artifacts" / "statistics" / "temporal_dependence.json"
 TASKS = ROOT / "configs" / "tasks.yaml"
 SCALES = ROOT / "configs" / "task_scales.json"
@@ -209,19 +209,19 @@ def dataset_curves(dataset: str, spec: dict) -> dict:
 
 
 def cross_check(payload: dict) -> list[dict]:
-    """Do the level means here agree with the audit that stores them?"""
-    if not AUDIT.exists():
-        return [{"dataset": "*", "status": "SKIP", "detail": "no sufficiency audit to compare"}]
-    audit = json.loads(AUDIT.read_text())["datasets"]
+    """Do the level means here agree with the check that stores them?"""
+    if not CHECK.exists():
+        return [{"dataset": "*", "status": "SKIP", "detail": "no sufficiency check to compare"}]
+    check = json.loads(CHECK.read_text())["datasets"]
     rows = []
     for dataset, entry in payload["datasets"].items():
-        reference = audit.get(dataset, {}).get("sufficiency", {})
+        reference = check.get(dataset, {}).get("sufficiency", {})
         damage_local = entry.pop("_damage_local", None)
         for task, curve in entry["curves"].items():
             stored = reference.get(task, {}).get(f"tol{TOLERANCES[0]}", {}).get("damage_by_level")
             if not stored:
                 rows.append({"dataset": dataset, "task": task, "status": "SKIP",
-                             "detail": "task absent from the audit"})
+                             "detail": "task absent from the check"})
                 continue
             column = entry["live_tasks"].index(task)
             for level_index, level_entry in enumerate(curve["levels"]):
@@ -241,7 +241,7 @@ def cross_check(payload: dict) -> list[dict]:
                 theirs = float(reference_row["median_level"])
                 rows.append({"dataset": dataset, "task": task, "level": f"{key} median",
                              "status": "PASS" if abs(mine - theirs) < 1e-9 else "FAIL",
-                             "detail": f"k_first median {mine:.3f} vs audit {theirs:.3f}"})
+                             "detail": f"k_first median {mine:.3f} vs the stored table {theirs:.3f}"})
     return rows
 
 
@@ -304,7 +304,7 @@ def main() -> int:
                   f"k_stable={stopping['k_stable_median']:.1f} "
                   f"differ={100 * stopping['fraction_first_differs_from_stable']:.0f}%")
     checked = sum(1 for row in payload["cross_check"] if row["status"] == "PASS")
-    print(f"\n  cross-check against sufficiency_audit: {checked} rows agree, "
+    print(f"\n  cross-check against sufficiency_check: {checked} rows agree, "
           f"{len(failures)} disagree")
     if failures:
         for row in failures:

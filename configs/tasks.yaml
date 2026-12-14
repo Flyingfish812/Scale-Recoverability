@@ -1,7 +1,7 @@
 # Task registry: one entry per task quantity, with the dataset prefix in the id.
 # role     primary / secondary are the quantities the paper tables quote;
-#          audit entries are computed but not quoted.
-# formula  the discrete definition evaluated in applications/statistics/sufficiency_audit.py
+#          check entries are computed but not quoted.
+# formula  the discrete definition evaluated in applications/statistics/sufficiency_check.py
 tasks:
 - task_id: NC_DEFICIT
   role: primary

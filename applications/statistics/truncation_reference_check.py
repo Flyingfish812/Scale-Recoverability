@@ -56,10 +56,10 @@ DATASETS = {
 TEST_RATIO = 0.2
 # : Upper bound on the test block, so that all datasets use the same sample size.
 MAX_TEST_SNAPSHOTS = 300
-OUTPUT = ROOT / "artifacts" / "statistics" / "truncation_reference_audit.json"
-OUTPUT_CSV = ROOT / "artifacts" / "statistics" / "truncation_reference_audit.csv"
-# : Audit reported in the paper, kept for --verify.
-SUBMITTED = ROOT / "artifacts" / "derived" / "main" / "statistics" / "oracle_audit_testset.json"
+OUTPUT = ROOT / "artifacts" / "statistics" / "truncation_reference_check.json"
+OUTPUT_CSV = ROOT / "artifacts" / "statistics" / "truncation_reference_check.csv"
+# : Check reported in the paper, kept for --verify.
+SUBMITTED = ROOT / "artifacts" / "derived" / "main" / "statistics" / "reference_testset.json"
 
 
 def test_block(n_total: int) -> np.ndarray:
@@ -111,9 +111,9 @@ def truncation_band_errors(
     return errors
 
 
-def audit_dataset(name: str, config: dict, tau: float, wavelet: str, level: int,
+def check_dataset(name: str, config: dict, tau: float, wavelet: str, level: int,
                   mode: str) -> dict:
-    """Truncation audit of one dataset over its rank grid."""
+    """Truncation check of one dataset over its rank grid."""
     print(f"\n== {name} ({config['label']})")
     fields = load_npy(str(ROOT / config["data"]))
     pod = load_npz(str(ROOT / config["pod_bundle"]))
@@ -216,16 +216,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datasets", nargs="+", default=list(DATASETS),
                         choices=list(DATASETS))
-    parser.add_argument("--verify", action="store_true", help="compare with the submitted audit")
+    parser.add_argument("--verify", action="store_true", help="compare with the submitted check")
     args = parser.parse_args()
 
     tau = TAU_DEFAULT
     start = time.time()
-    print(f"== POD truncation reference audit (tau={tau}, "
+    print(f"== POD truncation reference check (tau={tau}, "
           f"{DEFAULT_WAVELET} level {DEFAULT_LEVEL} {DEFAULT_MODE})")
 
     summaries = [
-        audit_dataset(name, DATASETS[name], tau, DEFAULT_WAVELET, DEFAULT_LEVEL,
+        check_dataset(name, DATASETS[name], tau, DEFAULT_WAVELET, DEFAULT_LEVEL,
                       DEFAULT_MODE)
         for name in args.datasets
     ]
@@ -282,18 +282,18 @@ def main() -> int:
 
 
 def _verify(summaries: list[dict]) -> int:
-    """Compare with the audit reported in the paper."""
+    """Compare with the check reported in the paper."""
     if not SUBMITTED.exists():
-        print("   submitted audit not available; nothing to compare")
+        print("   submitted check not available; nothing to compare")
         return 1
     old = {entry["dataset"]: entry for entry in
            json.loads(SUBMITTED.read_text(encoding="utf-8"))["summaries"]}
-    print("== verification against the submitted audit")
+    print("== verification against the submitted check")
     failures = 0
     for summary in summaries:
         reference = old.get(summary["dataset"])
         if reference is None:
-            print(f"   [skip] {summary['dataset']} absent from the submitted audit")
+            print(f"   [skip] {summary['dataset']} absent from the submitted check")
             continue
         for rank, entry in summary["table"].items():
             expected = reference["audit_table"].get(rank)

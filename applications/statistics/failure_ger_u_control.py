@@ -35,7 +35,7 @@ from applications.statistics.task_failure_check import (  # noqa: E402
 from features.training.estimator_runs import load_run, run_path  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "failure_ger_u_control.json"
-#: Same tolerance ladder and acceptance floor as ``failure_protocol.py``.
+#: Same tolerance set and acceptance floor as ``failure_protocol.py``.
 THRESHOLDS = (0.005, 0.01, 0.02, 0.05)
 MIN_ACCEPTED = 200
 #: Any threshold above the largest residual accepts every subset row again; the

@@ -152,7 +152,7 @@ def harmonic_reading(coefficients: np.ndarray, train_rows: np.ndarray,
 
 
 def random_test_indices() -> np.ndarray:
-    """Test rows of the canonical random split, taken from the reference run."""
+    """Test rows of the reference random split, taken from the reference run."""
     matches = sorted((ROOT / "artifacts" / "pod_model_sweep_nc"
                       / f"mlp_n{REFERENCE_M:04d}" / "seed000" / "tests" / "s0000"
                       ).glob("*.npz"))
@@ -162,7 +162,7 @@ def random_test_indices() -> np.ndarray:
         return np.asarray(data["test_indices"], dtype=np.int64)
 
 
-def representation_audit() -> tuple[dict, dict, dict]:
+def representation_check() -> tuple[dict, dict, dict]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # level-4 boundary-effects notice
         sequence = np.asarray(np.load(PIPELINE.DATA_ARRAY, mmap_mode="r"),
@@ -216,11 +216,11 @@ def main(argv: list[str] | None = None) -> int:
                                     dtype=np.int64)
                       for p in sorted(PIPELINE.BLOCKED_PLACEMENTS)}
         table = estimator_table(inner_rows)
-        arms, cross_basis, shifts = representation_audit()
+        arms, cross_basis, shifts = representation_check()
 
     result = {
-        "schema": "luna.blocked_holdout_audit.v1",
-        "task": "contiguous-holdout sensitivity audit",
+        "schema": "luna.blocked_holdout_check.v1",
+        "task": "contiguous-holdout sensitivity check",
         "description": (
             "Reported blocked-split table (mean GER and mean S_full over the inner "
             "test block, physical units, both velocity components) together with "
@@ -237,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         "coefficient_shift": shifts,
     }
 
-    path = ROOT / "artifacts" / "statistics" / "blocked_holdout_audit.json"
+    path = ROOT / "artifacts" / "statistics" / "blocked_holdout_check.json"
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     if not args.quiet:

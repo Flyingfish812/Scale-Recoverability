@@ -29,7 +29,7 @@ __all__ = [
     "reconstruct_from_pod",
     "compute_cumulative_energy",
     "find_rank_for_energy",
-    # oracle
+    # reference
     "truncation_reference_reconstruct",
     "truncation_reference_batch",
     # band_pod

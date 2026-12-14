@@ -18,7 +18,7 @@ from luna.wavelet.metrics import (
     compute_S_coh,
     band_error_decomposition,
     global_error,
-    compute_oracle_audit_table,
+    compute_reference_table,
 )
 
 __all__ = [
@@ -40,5 +40,5 @@ __all__ = [
     "compute_S_coh",
     "band_error_decomposition",
     "global_error",
-    "compute_oracle_audit_table",
+    "compute_reference_table",
 ]

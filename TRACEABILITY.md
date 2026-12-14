@@ -61,7 +61,7 @@ Two tracked inputs fix the normalisation. `configs/task_scales.json` holds the t
 | `band_error_decomposition.py` | `band_error_decomposition.json` | Band-wise error decomposition of every trained reconstruction. |
 | `band_error_records.py` | `band_error_records.json` | Full band-error record set: every configuration, every test snapshot. |
 | `band_structure_panels.py` | `band_structure_panels.npz`, `band_structure_diagnostics.json` | The wavelet decomposition behind Fig. 3, computed once and stored. |
-| `blocked_holdout.py` | `blocked_holdout_audit.json` | Contiguous-holdout (blocked split) sensitivity of the reconstruction runs. |
+| `blocked_holdout.py` | `blocked_holdout_check.json` | Contiguous-holdout (blocked split) sensitivity of the reconstruction runs. |
 | `boundary_sensitivity.py` | `boundary_sensitivity.json` | Sensitivity of the scale count to the boundary handling of the transform. |
 | `budget_cells.py` | `budget_cells.json`, `noise_band_summary.json` | Per-cell means of the sensor sweep, and the noise comparison at the top budget. |
 | `component_contrast.py` | `component_contrast.json` | Band errors and counts of the streamwise and transverse components, arm by arm. |
@@ -77,15 +77,15 @@ Two tracked inputs fix the normalisation. `configs/task_scales.json` holds the t
 | `rank_reference_estimator_frames.py` | `rank_reference_estimator_frames.json` | The rank-truncation reference recomputed on the frames the estimators are scored on. |
 | `scale_conditioned_failure.py` | `scale_conditioned_failure.json` | Failure rate conditioned on the reconstruction satisfying *every* band tolerance. |
 | `state_scale_requirement.py` | `state_scale_requirement.json` | Does the number of bands a task needs depend on the flow state? |
-| `statistical_unit_check.py` | `statistical_unit_audit.json` | Two statistical checks on the protocol itself; neither retrains anything. |
-| `sufficiency_audit.py` | `sufficiency_audit.json` | On reference fields only: the share of snapshots a coarse band set already meets the tolerance for. |
+| `statistical_unit_check.py` | `statistical_unit_check.json` | Two statistical checks on the protocol itself; neither retrains anything. |
+| `sufficiency_check.py` | `sufficiency_check.json` | On reference fields only: the share of snapshots a coarse band set already meets the tolerance for. |
 | `task_error_algebra.py` | `task_error_algebra.json` | What the task operators do to a reconstruction error, written exactly. |
-| `task_failure_check.py` | `task_failure_audit.json` | Is there a task-level failure that the global error cannot see? |
+| `task_failure_check.py` | `task_failure_check.json` | Is there a task-level failure that the global error cannot see? |
 | `task_truncation_curves.py` | `task_truncation_curves.json` | Task truncation curves: E_J(k) and E_J(k)/s_J for every live task, with an interval. |
 | `temporal_dependence.py` | `temporal_dependence.json` | Temporal dependence of the flow and the resulting bootstrap block length. |
 | `threshold_sensitivity.py` | `threshold_sensitivity.json` | Recovery-threshold sensitivity. |
 | `transform_symmetry_check.py` | `transform_symmetry_check.json`, `transform_symmetry_check.csv` | Transform-symmetry control experiment. |
-| `truncation_reference_audit.py` | `truncation_reference_audit.json`, `truncation_reference_audit.csv`, `oracle_audit_testset.json` | Accuracy of the POD truncation used as the reconstruction reference. |
+| `truncation_reference_check.py` | `truncation_reference_check.json`, `truncation_reference_check.csv`, `reference_testset.json` | Accuracy of the POD truncation used as the reconstruction reference. |
 | `truncation_truth_vs_pred.py` | `truncation_truth_vs_pred.json` | The two truncation curves side by side: the field's, and the reconstruction's. |
 | `wavelet_family_sensitivity.py` | `wavelet_family_sensitivity.json` | Sensitivity of the band errors to the choice of wavelet basis. |
 
@@ -99,7 +99,7 @@ The numbering is the printed one. "Numbers live in" names the artifact the entri
 | main 2 — reference-field task requirements | `task_truncation_curves.json` (`stopping_levels`) | `task_truncation_curves.py` |
 | main 3 — modes needed per band and target fraction | `mode_scale_energy.json` (`threshold_modes`) | `mode_scale_energy.py` |
 | main 4 — scale recovery over the sensor–noise grid | `budget_cells.json` | `budget_cells.py` |
-| main 5 — contiguous holdout | `blocked_holdout_audit.json` | `blocked_holdout.py` |
+| main 5 — contiguous holdout | `blocked_holdout_check.json` | `blocked_holdout.py` |
 | main 6 — band shares and cross-band cancellation | `linear_band_attribution.json` | `linear_band_attribution.py` |
 | main 7 — first- and second-order task-error terms | `task_error_algebra.json` (`flux_terms`, `enstrophy_terms`) | `task_error_algebra.py` |
 | supplement 1 — evaluation settings | the `config` block of `band_error_records.json`, `task_truncation_curves.json` | the producers above |
@@ -107,7 +107,7 @@ The numbering is the printed one. "Numbers live in" names the artifact the entri
 | supplement 3 — task errors of matched pairs | `paired_task_error.json` | `paired_task_error.py` |
 | supplement 4 — conditional task failure | `failure_protocol.json` | `failure_protocol.py` |
 | supplement 5 — component-selection controls | `failure_ger_u_control.json` | `failure_ger_u_control.py` |
-| supplement 6 — records inside the acceptance sets | `statistical_unit_audit.json` | `statistical_unit_check.py` |
+| supplement 6 — records inside the acceptance sets | `statistical_unit_check.json` | `statistical_unit_check.py` |
 | supplement 7 — task risk per cumulative band | `truncation_truth_vs_pred.json` | `truncation_truth_vs_pred.py` |
 | supplement 8 — marginal-risk balance per band | `marginal_gain_mechanism.json` | `marginal_gain_mechanism.py` |
 | supplement 9 — split of the added-band contribution | `marginal_gain_mechanism.json` | `marginal_gain_mechanism.py` |

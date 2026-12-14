@@ -30,9 +30,9 @@ from luna.wavelet.metrics import compute_S_full  # noqa: E402
 from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 
 OUTPUT = ROOT / "artifacts" / "statistics" / "rank_reference_estimator_frames.json"
-AUDIT = ROOT / "artifacts" / "statistics" / "truncation_reference_audit.json"
+CHECK = ROOT / "artifacts" / "statistics" / "truncation_reference_check.json"
 
-# : Ranks quoted by the manuscript's rank audit.
+# : Ranks quoted by the manuscript's rank check.
 RANKS = (16, 32, 64, 128)
 
 # : The payload that defines "the frames the estimators are scored on", per dataset.
@@ -99,9 +99,9 @@ def dataset_reference(dataset: str, cfg) -> dict:
 
 def block_reference(dataset: str) -> dict | None:
     """The block-based numbers already published, for the side-by-side."""
-    if not AUDIT.exists():
+    if not CHECK.exists():
         return None
-    payload = json.loads(AUDIT.read_text(encoding="utf-8"))
+    payload = json.loads(CHECK.read_text(encoding="utf-8"))
     for summary in payload.get("summaries", []):
         if summary.get("dataset") != dataset:
             continue
@@ -128,7 +128,7 @@ def main() -> int:
         "description": ("per-band truncation error and scale count at four POD ranks, "
                         "computed on the frames the estimators are scored on"),
         "purpose": "removes the frame-set mismatch of I-02 from the Table 1 reference row",
-        "reference_side": "block 1201-1500 for NC and 4040-4339 for RDB, from the audit",
+        "reference_side": "block 1201-1500 for NC and 4040-4339 for RDB, from the check",
         "config": {"wavelet": DEFAULT_WAVELET, "level": DEFAULT_LEVEL,
                    "mode": DEFAULT_MODE, "ranks": [8, 32, 128],
                    "frames": "the estimator test frames of the scored arm",

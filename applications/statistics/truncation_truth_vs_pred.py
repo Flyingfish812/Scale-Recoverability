@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from applications.statistics.sufficiency_audit import (  # noqa: E402
+from applications.statistics.sufficiency_check import (  # noqa: E402
     LEVELS, nc_quantities)
 from features.metrics.truncation import cumulative_bands  # noqa: E402
 from features.statistics.block_bootstrap import block_bootstrap_ci  # noqa: E402

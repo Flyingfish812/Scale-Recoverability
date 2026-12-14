@@ -15,7 +15,7 @@ dataset_nc:
     test_sigmas: [0.0, 0.001, 0.01, 0.1]
   pod:
     main_rank: 128
-    audit_ranks: [16, 32, 64, 128]
+    check_ranks: [16, 32, 64, 128]
   wavelet:
     family: db2
     level: 4
@@ -34,7 +34,7 @@ metrics:
   tau: 0.05
   eta: 0.99
   robust_threshold: 0.01
-  denominator_audit:
+  denominator_check:
     eps_abs: 1.0e-8
     eps_rel: 1.0e-6
 

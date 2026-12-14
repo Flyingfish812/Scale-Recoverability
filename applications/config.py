@@ -15,7 +15,7 @@ _DEFAULTS = {
         "dataset": {"name": "nc", "grid_h": 80, "grid_w": 160, "test_snapshots": 300},
         "sensors": {"counts": [10, 15, 20, 30, 50]},
         "noise": {"test_sigmas": [0.0, 0.001, 0.01, 0.1]},
-        "pod": {"main_rank": 128, "audit_ranks": [16, 32, 64, 128]},
+        "pod": {"main_rank": 128, "check_ranks": [16, 32, 64, 128]},
         "wavelet": {"family": "db2", "level": 4, "boundary_mode": "periodization"},
         "models": {"mlp": {"seeds": [0, 101, 202]}, "vcnn": {"seeds": [0, 101, 202]}},
         "mask_families": ["family_01", "family_02", "family_03", "family_04", "family_05"],
@@ -25,7 +25,7 @@ _DEFAULTS = {
         "tau": 0.05,
         "eta": 0.99,
         "robust_threshold": 0.01,
-        "denominator_audit": {"eps_abs": 1e-8, "eps_rel": 1e-6},
+        "denominator_check": {"eps_abs": 1e-8, "eps_rel": 1e-6},
     },
     "statistics": {
         "block_bootstrap": {
@@ -102,11 +102,11 @@ class Config:
     # ── statistics ───────────────────────────────────────────────────
     @property
     def eps_abs(self) -> float:
-        return float(self._data["metrics"]["denominator_audit"]["eps_abs"])
+        return float(self._data["metrics"]["denominator_check"]["eps_abs"])
 
     @property
     def eps_rel(self) -> float:
-        return float(self._data["metrics"]["denominator_audit"]["eps_rel"])
+        return float(self._data["metrics"]["denominator_check"]["eps_rel"])
 
     @property
     def block_bootstrap(self) -> dict:

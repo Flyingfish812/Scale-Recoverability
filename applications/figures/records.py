@@ -97,12 +97,12 @@ def truncation_global_error() -> float:
 
 
 def truncation_scale_count() -> float:
-    """Scale count of the rank-128 POD truncation, read from the audit table."""
-    audit = json.loads((ROOT / "artifacts" / "statistics"
-                        / "truncation_reference_audit.json").read_text(encoding="utf-8"))
-    nc = next(s for s in audit["summaries"] if s["dataset"] == "nc")
+    """Scale count of the rank-128 POD truncation, read from the check table."""
+    check = json.loads((ROOT / "artifacts" / "statistics"
+                        / "truncation_reference_check.json").read_text(encoding="utf-8"))
+    nc = next(s for s in check["summaries"] if s["dataset"] == "nc")
     bands = nc["table"]["128"]["bands"]
-    tau = audit["tau"]
+    tau = check["tau"]
     count = 0
     for band in BANDS:
         if float(bands[band]["mean"]) <= tau:

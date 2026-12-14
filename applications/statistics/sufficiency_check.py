@@ -28,7 +28,7 @@ from features.metrics.truncation import (  # noqa: E402
 )
 from luna.wavelet.transform import decompose_field_2d  # noqa: E402
 
-OUTPUT = ROOT / "artifacts" / "statistics" / "sufficiency_audit.json"
+OUTPUT = ROOT / "artifacts" / "statistics" / "sufficiency_check.json"
 N_BLOCKS = 5
 TOLERANCES = (0.01, 0.05)
 

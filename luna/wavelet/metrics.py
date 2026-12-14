@@ -159,9 +159,9 @@ def global_error(
     return rel_l2(pred, target, eps=eps)
 
 
-# ── Oracle audit table (rank sweep) ────────────────────────────────
+# ── Reference check table (rank sweep) ────────────────────────────────
 
-def compute_oracle_audit_table(
+def compute_reference_table(
     target_fields: np.ndarray,
     pod_basis_flat: np.ndarray,
     pod_mean_flat: np.ndarray,
@@ -170,7 +170,7 @@ def compute_oracle_audit_table(
     level: int = DEFAULT_LEVEL,
     mode: str = DEFAULT_MODE,
 ) -> dict[int, dict[str, float]]:
-    """Compute per-band oracle truncation errors for multiple POD ranks."""
+    """Compute per-band reference truncation errors for multiple POD ranks."""
     mean = np.asarray(pod_mean_flat, dtype=np.float64).ravel()
     basis = np.asarray(pod_basis_flat, dtype=np.float64)
     N = target_fields.shape[0]
@@ -178,7 +178,7 @@ def compute_oracle_audit_table(
 
     ndim = target_fields.ndim
     if ndim == 4:
-        # (N, H, W, C) — multi-channel: keep full for oracle, use ch0 for wavelet
+        # (N, H, W, C) — multi-channel: keep full for reference, use ch0 for wavelet
         H, W, C = target_fields.shape[1], target_fields.shape[2], target_fields.shape[3]
         targets_flat = target_fields.reshape(N, -1).astype(np.float64)  # (N, H*W*C)
     elif ndim == 3:
@@ -203,21 +203,21 @@ def compute_oracle_audit_table(
         for i in range(N):
             u_flat = targets_flat[i]
 
-            # POD oracle reconstruction
+            # POD reference reconstruction
             coeff = basis_r @ (u_flat - mean)
-            u_oracle_flat = basis_r.T @ coeff + mean
+            u_ref_flat = basis_r.T @ coeff + mean
 
             # Extract channel 0 for wavelet metrics
             if ndim == 4:
                 u = u_flat.reshape(H, W, C)[:, :, 0]
-                u_oracle = u_oracle_flat.reshape(H, W, C)[:, :, 0]
+                u_ref = u_ref_flat.reshape(H, W, C)[:, :, 0]
             else:
                 u = u_flat.reshape(H, W)
-                u_oracle = u_oracle_flat.reshape(H, W)
+                u_ref = u_ref_flat.reshape(H, W)
 
             # Per-band truncation error
             u_bands = decompose_field_2d(u, wavelet, level, mode)
-            o_bands = decompose_field_2d(u_oracle, wavelet, level, mode)
+            o_bands = decompose_field_2d(u_ref, wavelet, level, mode)
             for b in BANDS_CF:
                 band_errors_all_rank[b].append(band_error(u_bands[b], o_bands[b]))
 

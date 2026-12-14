@@ -1,12 +1,12 @@
-"""Supplementary denominator audit tests ."""
+"""Supplementary denominator check tests ."""
 
 import numpy as np
 import pywt
 
-from features.metrics.band_error.denominator_audit import (
+from features.metrics.band_error.denominator_check import (
     band_coefficient_norms,
     energy_fractions,
-    audit_band_denominators,
+    check_band_denominators,
 )
 
 BANDS = ["A4", "W4", "W3", "W2", "W1"]
@@ -37,7 +37,7 @@ def test_band_norms_match_coefficient_domain():
 
 
 def test_audit_report_structure_and_no_nearzero_for_full_energy_fields():
-    rep = audit_band_denominators(_random_fields(), bands=BANDS, eps_abs=1e-12, eps_rel=1e-12)
+    rep = check_band_denominators(_random_fields(), bands=BANDS, eps_abs=1e-12, eps_rel=1e-12)
     for b in BANDS:
         assert rep[b]["abs_norm"]["n"] == 16
         assert rep[b]["abs_norm"]["near_zero_count"] == 0
@@ -48,6 +48,6 @@ def test_audit_report_structure_and_no_nearzero_for_full_energy_fields():
 def test_audit_detects_near_zero():
     fields = _random_fields()
     fields[:, :, :] = 0.0  # zero fields -> near-zero denominators
-    rep = audit_band_denominators(fields, bands=BANDS, eps_abs=1e-8, eps_rel=1e-6)
+    rep = check_band_denominators(fields, bands=BANDS, eps_abs=1e-8, eps_rel=1e-6)
     for b in BANDS:
         assert rep[b]["near_zero"]["abs_count"] == 16

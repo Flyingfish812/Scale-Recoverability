@@ -1,4 +1,4 @@
-"""Band-error metrics — denominator stability audit."""
+"""Band-error metrics — denominator stability check."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pywt
 
 from luna.wavelet.transform import decompose_field_2d
 
-# Canonical paper configuration (must match s01_fix_figure3 / luna defaults)
+# Default paper configuration (must match the luna defaults)
 DEFAULT_WAVELET = "db2"
 DEFAULT_LEVEL = 4
 DEFAULT_MODE = "periodization"
@@ -57,7 +57,7 @@ def percentile_stats(values: np.ndarray, quantiles: Sequence[float] = (0.0, 0.01
     }
 
 
-def audit_band_denominators(
+def check_band_denominators(
     fields_2d: np.ndarray,
     bands: Sequence[str] = DEFAULT_BANDS,
     wavelet: str = DEFAULT_WAVELET,
@@ -66,7 +66,7 @@ def audit_band_denominators(
     eps_abs: float = 1e-8,
     eps_rel: float = 1e-6,
 ) -> Dict[str, dict]:
-    """Audit band denominators over a set of 2D fields."""
+    """Check band denominators over a set of 2D fields."""
     fields = np.asarray(fields_2d, dtype=np.float64)
     n = fields.shape[0]
 
@@ -126,7 +126,7 @@ def projected_denominators(
     eps_abs: float = 1e-8,
     eps_rel: float = 1e-6,
 ) -> Dict[str, dict]:
-    """Stability audit of the projected norms that form the denominators of E_coh."""
+    """Stability check of the projected norms that form the denominators of E_coh."""
     fields = np.asarray(fields_2d, dtype=np.float64)
     n = fields.shape[0]
 
